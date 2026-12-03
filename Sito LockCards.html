@@ -1,0 +1,3326 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LockCards — Gacha Card Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          keyframes: {
+            rainbowShift: {
+              '0%, 100%': { backgroundPosition: '0% 50%' },
+              '50%': { backgroundPosition: '100% 50%' }
+            }
+          },
+          animation: {
+            rainbow: 'rainbowShift 4s ease infinite'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .rainbow-badge {
+      background: linear-gradient(90deg, #ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ec4899, #ef4444);
+      background-size: 260% 260%;
+      animation: rainbowShift 4s ease infinite;
+    }
+    .supreme-badge {
+      background: linear-gradient(120deg, #fef08a, #f59e0b, #ec4899, #8b5cf6, #38bdf8);
+      background-size: 240% 240%;
+      animation: rainbowShift 3s ease infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 font-sans">
+  <!-- Banner Evento Festivo -->
+  <div id="holiday-banner" class="hidden w-full px-4 py-2 text-center text-xs sm:text-sm font-bold tracking-wide"></div>
+
+  <!-- Banner VIP Negozio Gratis -->
+  <div id="vip-free-banner" class="hidden w-full px-4 py-1.5 text-center text-xs font-black rainbow-badge text-white">
+    🎟️ GETTONE VIP ATTIVO: Tutto il negozio è GRATIS!
+  </div>
+
+  <!-- Barra Superiore -->
+  <header class="sticky top-0 z-40 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between relative">
+      <!-- Sinistra: Menu 3 linee + Ruolo -->
+      <div class="flex items-center gap-2 z-10">
+        <button
+          type="button"
+          onclick="toggleDrawer()"
+          aria-label="Menu"
+          class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-700 transition active:scale-95"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <span id="header-role-pill" class="hidden md:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
+          Ospite
+        </span>
+      </div>
+
+      <!-- Centro: Logo Placeholder LOCKCARDS -->
+      <button
+        type="button"
+        onclick="navigateTo('home')"
+        class="absolute left-1/2 -translate-x-1/2 flex items-center gap-2 px-3.5 py-1.5 rounded-2xl border border-dashed border-amber-500/70 bg-amber-50 dark:bg-slate-800/80 hover:brightness-105 transition"
+      >
+        <img id="custom-logo-img" src="" alt="LockCards Logo" class="hidden h-6 w-auto rounded" />
+        <span id="custom-logo-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+        <span id="custom-logo-text" class="font-black tracking-widest text-sm sm:text-base text-amber-600 dark:text-amber-300">LOCKCARDS</span>
+      </button>
+
+      <!-- Destra: Valute, PFP & Login/Account -->
+      <div class="flex items-center gap-2 sm:gap-3 z-10">
+        <div id="wallet-summary" class="hidden sm:flex items-center gap-2 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold">
+          <span title="Monete Normali" class="flex items-center gap-1 text-amber-600 dark:text-amber-300">
+            <span>🪙</span>
+            <span id="header-coins">0</span>
+          </span>
+          <span class="text-slate-400 dark:text-slate-600">|</span>
+          <span title="Monete Speciali Arcobaleno" class="flex items-center gap-1 text-pink-600 dark:text-pink-300">
+            <span>🌈</span>
+            <span id="header-rainbow">0</span>
+          </span>
+        </div>
+
+        <button
+          id="header-auth-btn"
+          type="button"
+          onclick="handleTopAuthClick()"
+          class="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition active:scale-95"
+        >
+          <span id="header-pfp-badge" class="hidden w-6 h-6 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black items-center justify-center overflow-hidden"></span>
+          <span id="header-auth-label" data-i18n="nav_login">Login</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra Valute Mobile -->
+    <div class="sm:hidden flex items-center justify-around py-1.5 px-3 bg-slate-100 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 text-xs font-semibold">
+      <span class="text-amber-600 dark:text-amber-300">🪙 <strong id="mobile-coins">0</strong></span>
+      <span class="text-pink-600 dark:text-pink-300">🌈 <strong id="mobile-rainbow">0</strong></span>
+      <span id="mobile-user-label" class="text-slate-600 dark:text-slate-400 truncate max-w-[120px]">Ospite</span>
+    </div>
+  </header>
+
+  <!-- Drawer Laterale (3 Linee) -->
+  <div id="drawer-backdrop" onclick="toggleDrawer(false)" class="fixed inset-0 z-50 bg-black/60 hidden"></div>
+  <aside
+    id="side-drawer"
+    class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 -translate-x-full transition-transform duration-200 flex flex-col justify-between p-4"
+  >
+    <div class="space-y-4 overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <p class="text-xs uppercase tracking-wider text-amber-600 dark:text-amber-400 font-bold" data-i18n="nav_title">Navigazione</p>
+          <p class="text-sm font-extrabold">LockCards Menu</p>
+        </div>
+        <button type="button" onclick="toggleDrawer(false)" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">✕</button>
+      </div>
+
+      <nav class="space-y-1.5">
+        <button type="button" data-nav="home" onclick="navigateTo('home')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <span data-i18n="nav_home">🏠 Home</span>
+        </button>
+        <button type="button" data-nav="shop" onclick="navigateTo('shop')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <span data-i18n="nav_shop">🛍️ Negozio</span>
+        </button>
+        <button type="button" data-nav="collection" onclick="navigateTo('collection')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <span data-i18n="nav_collection">🃏 Collezione</span>
+          <span id="drawer-col-count" class="text-xs px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800">0/200</span>
+        </button>
+        <button type="button" data-nav="leaderboard" onclick="navigateTo('leaderboard')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <span data-i18n="nav_leaderboard">🏆 Classifica</span>
+        </button>
+        <button type="button" data-nav="social" onclick="navigateTo('social')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <span data-i18n="nav_social">🤝 Amici & Chat</span>
+          <span id="drawer-req-badge" class="hidden text-xs px-2 py-0.5 rounded-full bg-rose-600 text-white font-bold">0</span>
+        </button>
+        <button type="button" data-nav="trade" onclick="navigateTo('trade')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <span data-i18n="nav_trade">🔄 Scambio</span>
+        </button>
+        <button type="button" data-nav="settings" onclick="navigateTo('settings')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <span data-i18n="nav_settings">⚙️ Impostazioni</span>
+        </button>
+        <button type="button" data-nav="about" onclick="navigateTo('about')" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <span data-i18n="nav_about">ℹ️ Su di noi</span>
+        </button>
+        <button type="button" id="drawer-account-btn" data-nav="account" onclick="navigateTo('account')" class="nav-btn hidden w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold text-left hover:bg-slate-100 dark:hover:bg-slate-800 transition text-amber-600 dark:text-amber-300">
+          <span data-i18n="nav_account">👤 Account</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+      <div id="drawer-user-box" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-xs text-slate-600 dark:text-slate-300">
+        Non hai effettuato il Login.
+      </div>
+      <button
+        id="drawer-login-logout-btn"
+        type="button"
+        onclick="handleDrawerAuthClick()"
+        class="w-full py-2.5 px-4 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition"
+      >
+        Login
+      </button>
+    </div>
+  </aside>
+
+  <!-- Toast -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[80] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] sm:w-auto"></div>
+
+  <!-- Main -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6">
+    <!-- Banner Accesso Rapido / Ospite -->
+    <div id="guest-banner" class="mb-6 p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div>
+        <p class="text-sm font-bold text-indigo-900 dark:text-indigo-200">Accedi o entra come Ospite per giocare e salvare i tuoi progressi</p>
+        <p class="text-xs text-indigo-700 dark:text-indigo-300/80">Accedi con Google ("Choose an account"), crea un account con Email/Username/Password oppure entra come Account Ospite.</p>
+      </div>
+      <div class="flex flex-wrap gap-2 shrink-0">
+        <button type="button" onclick="openAuthModal('login')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold">
+          Login / Registrati
+        </button>
+        <button type="button" onclick="loginAsGuest()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold">
+          Account Ospite
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== HOME ==================== -->
+    <section id="view-home" class="page-view space-y-6">
+      <div class="rounded-3xl bg-white dark:bg-gradient-to-br dark:from-slate-900 dark:via-indigo-950/60 dark:to-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-10 text-center space-y-5 shadow-sm">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-400/15 border border-amber-300 dark:border-amber-400/30 text-amber-800 dark:text-amber-300 text-xs font-bold">
+          <span>✨ 200 Carte</span>
+          <span>•</span>
+          <span>8 Rarità Normali + 5 Complesse</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-black tracking-tight">
+          Benvenuto su <span class="text-amber-500 dark:text-amber-400">LockCards</span>
+        </h1>
+
+        <p class="max-w-2xl mx-auto text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+          Apri pacchetti da 5 carte, sblocca le carte <strong>Divino Supremo</strong> con abilità speciali, combina modificatori complessi e sfida i giocatori online!
+        </p>
+
+        <div class="pt-2 flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onclick="startMatchmaking()"
+            class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 hover:brightness-110 text-slate-950 font-black text-base sm:text-lg shadow-lg shadow-amber-500/20 transition active:scale-95"
+            data-i18n="btn_play"
+          >
+            ⚔️ Gioca
+          </button>
+          <button
+            type="button"
+            onclick="navigateTo('shop')"
+            class="px-6 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 font-bold text-sm sm:text-base transition"
+            data-i18n="btn_open_shop"
+          >
+            🛍️ Apri Pacchetti
+          </button>
+        </div>
+
+        <!-- Arena Battaglia Online -->
+        <div id="matchmaking-box" class="hidden max-w-2xl mx-auto mt-4 p-4 rounded-2xl bg-slate-100 dark:bg-slate-950/90 border border-amber-400/50 text-left space-y-3">
+          <div class="flex items-center justify-between">
+            <span id="match-status-text" class="text-sm font-bold text-amber-600 dark:text-amber-300">Ricerca avversario online...</span>
+            <button type="button" onclick="document.getElementById('matchmaking-box').classList.add('hidden')" class="text-xs text-slate-500 hover:text-slate-900 dark:hover:text-white">✕</button>
+          </div>
+          <div id="match-battle-area" class="hidden space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+                <p class="text-slate-500">Tu (<strong id="battle-my-name">Tu</strong>)</p>
+                <p id="battle-my-cards" class="font-bold">-</p>
+                <p id="battle-my-ability" class="text-[11px] text-fuchsia-600 dark:text-fuchsia-300 font-semibold"></p>
+                <p id="battle-my-score" class="text-base font-black text-emerald-600 dark:text-emerald-400">0 pt</p>
+              </div>
+              <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1">
+                <p class="text-slate-500">Avversario (<strong id="battle-opp-name">Giocatore</strong>)</p>
+                <p id="battle-opp-cards" class="font-bold">-</p>
+                <p id="battle-opp-score" class="text-base font-black text-rose-600 dark:text-rose-400">0 pt</p>
+              </div>
+            </div>
+            <div class="flex items-center justify-between">
+              <span id="battle-outcome-label" class="text-sm font-extrabold"></span>
+              <button type="button" onclick="startMatchmaking()" class="px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs">
+                Nuova Sfida
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Riepilogo Rarità -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-2.5">
+          <h2 class="text-base font-extrabold text-amber-600 dark:text-amber-300">8 Rarità Normali</h2>
+          <ul class="text-xs sm:text-sm space-y-1.5 text-slate-700 dark:text-slate-300">
+            <li><strong>Comune:</strong> 0 – 99 punti</li>
+            <li><strong class="text-emerald-600 dark:text-emerald-400">Non comune:</strong> 100 – 199 punti</li>
+            <li><strong class="text-sky-600 dark:text-sky-400">Rara:</strong> 200 – 399 punti</li>
+            <li><strong class="text-purple-600 dark:text-purple-400">Epica:</strong> 400 – 599 punti</li>
+            <li><strong class="text-rose-600 dark:text-rose-400">Mitica:</strong> 600 – 799 punti</li>
+            <li><strong class="text-amber-600 dark:text-amber-400">Leggendaria:</strong> 800 – 999 punti</li>
+            <li><strong class="text-fuchsia-600 dark:text-fuchsia-300">Divina:</strong> 1000 punti</li>
+            <li><strong class="text-pink-600 dark:text-pink-300">Divino Supremo:</strong> 1000 punti + Abilità Speciale in battaglia</li>
+          </ul>
+        </div>
+
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-2.5">
+          <h2 class="text-base font-extrabold text-cyan-600 dark:text-cyan-300">5 Rarità Complesse (Senza 1)</h2>
+          <ul class="text-xs sm:text-sm space-y-1.5 text-slate-700 dark:text-slate-300">
+            <li><strong class="text-emerald-600 dark:text-emerald-300">Super rara:</strong> da +1 a +500 punti</li>
+            <li><strong class="text-rose-600 dark:text-rose-400">Paurosa:</strong> da -1 a -500 punti</li>
+            <li><strong class="text-sky-600 dark:text-sky-300">place_holder0:</strong> radice quadrata (da √2 a √5)</li>
+            <li><strong class="text-amber-600 dark:text-amber-300">Super Epica:</strong> diviso (da ÷2 a ÷5)</li>
+            <li><strong class="text-purple-600 dark:text-purple-300">Ultra Rara:</strong> moltiplicazione (da ×2 a ×5)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== NEGOZIO ==================== -->
+    <section id="view-shop" class="page-view hidden space-y-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-black" data-i18n="shop_title">Negozio LockCards</h1>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">Ogni pacchetto contiene 5 carte (+ eventuale carta complessa extra). Probabilità 0.001% di trovare il Gettone VIP Negozio Gratis!</p>
+        </div>
+      </div>
+
+      <!-- Ricompense a Timer -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-1.5">
+            <span id="free-pack-tag" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Gratis ogni 10m</span>
+            <h2 id="free-pack-title" class="text-lg font-extrabold">Pacchetto Comune Gratuito</h2>
+            <p id="free-pack-desc" class="text-xs text-slate-600 dark:text-slate-400">5 carte (Comune 55%, Non comune 30%, Rara 15%). A Natale diventa un Pacchetto Raro!</p>
+          </div>
+          <button id="claim-10m-btn" type="button" onclick="claimFreeTimedPack()" class="w-full py-2.5 px-4 rounded-xl font-bold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition disabled:opacity-50 disabled:cursor-not-allowed">
+            Riscatta Ora
+          </button>
+        </div>
+
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-1.5">
+            <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300">Ogni 20 Ore</span>
+            <h2 class="text-lg font-extrabold">Riscatto 20h</h2>
+            <p class="text-xs text-slate-600 dark:text-slate-400">Ottieni <strong>5 monete normali</strong>, <strong>1 moneta arcobaleno</strong> e <strong>1 pacchetto comune</strong>.</p>
+          </div>
+          <button id="claim-20h-btn" type="button" onclick="claim20hReward()" class="w-full py-2.5 px-4 rounded-xl font-bold text-sm bg-amber-400 hover:bg-amber-300 text-slate-950 transition disabled:opacity-50 disabled:cursor-not-allowed">
+            Riscatta 20h
+          </button>
+        </div>
+
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-1.5">
+            <span id="daily-shop-tag" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-500/15 text-purple-800 dark:text-purple-300">Negozio Giornaliero</span>
+            <h2 class="text-lg font-extrabold">Premio Giornaliero</h2>
+            <p id="daily-shop-desc" class="text-xs text-slate-600 dark:text-slate-400">5 monete gratis + 1 moneta speciale (a Natale: 15 normali + 3 speciali).</p>
+          </div>
+          <button id="claim-daily-btn" type="button" onclick="claimDailyReward()" class="w-full py-2.5 px-4 rounded-xl font-bold text-sm bg-purple-600 hover:bg-purple-500 text-white transition disabled:opacity-50 disabled:cursor-not-allowed">
+            Riscatta Giornaliero
+          </button>
+        </div>
+      </div>
+
+      <!-- 5 Offerte del Giorno -->
+      <div class="space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+          <h2 class="text-xl font-black">⚡ 5 Offerte del Giorno</h2>
+          <span id="daily-offers-date-label" class="text-xs text-amber-600 dark:text-amber-300 font-semibold">Cambiano ogni giorno</span>
+        </div>
+        <div id="daily-offers-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5"></div>
+      </div>
+
+      <!-- Pacchetti -->
+      <div class="space-y-3">
+        <h2 class="text-xl font-black">📦 Pacchetti Carte (5 Carte per Pacchetto)</h2>
+        <div id="packs-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4"></div>
+      </div>
+
+      <!-- Risultato Apertura Pacchetto -->
+      <div id="pack-opening-panel" class="hidden rounded-3xl bg-white dark:bg-slate-900 border-2 border-amber-400 p-5 sm:p-6 space-y-4 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 id="opened-pack-title" class="text-xl font-black text-amber-600 dark:text-amber-300">Pacchetto Aperto</h3>
+            <p id="opened-pack-bonus" class="text-xs sm:text-sm text-emerald-600 dark:text-emerald-300 font-semibold"></p>
+          </div>
+          <button type="button" onclick="document.getElementById('pack-opening-panel').classList.add('hidden')" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">
+            Chiudi
+          </button>
+        </div>
+        <div id="opened-pack-cards" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3"></div>
+      </div>
+
+      <!-- Inserisci un Codice -->
+      <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+        <div>
+          <h2 class="text-xl font-black">🔑 Inserisci un codice</h2>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            I codici funzionano sia in maiuscolo che in minuscolo. Per i codici Admin/SysAdmin viene inviato un codice di verifica via email a <code class="text-amber-600 dark:text-amber-300">lockcardsofficial@gmail.com</code> e inviata una richiesta al pannello SysAdmin.
+          </p>
+        </div>
+        <form onsubmit="handleCodeSubmit(event)" class="flex flex-col sm:flex-row gap-3">
+          <input
+            id="shop-code-input"
+            type="text"
+            required
+            placeholder="  Inserisci un codice..."
+            class="flex-1 px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:border-amber-500"
+          />
+          <button type="submit" class="px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm transition">
+            Riscatta Codice
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== COLLEZIONE / INVENTARIO ==================== -->
+    <section id="view-collection" class="page-view hidden space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-black">🃏 Inventario & Collezione (200 Carte)</h1>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">Le carte sbloccate compaiono in alto; sotto la linea trovi le <strong>Carte bloccate</strong>.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <select id="collection-rarity-filter" onchange="renderCollection()" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm">
+            <option value="ALL">Tutte le rarità</option>
+            <option value="Comune">Comune (0-99)</option>
+            <option value="Non comune">Non comune (100-199)</option>
+            <option value="Rara">Rara (200-399)</option>
+            <option value="Epica">Epica (400-599)</option>
+            <option value="Mitica">Mitica (600-799)</option>
+            <option value="Leggendaria">Leggendaria (800-999)</option>
+            <option value="Divina">Divina (1000)</option>
+            <option value="Divino Supremo">Divino Supremo (1000 + Abilità)</option>
+            <option value="Super rara">Super rara (+1..+500)</option>
+            <option value="Paurosa">Paurosa (-1..-500)</option>
+            <option value="place_holder0">place_holder0 (√2..√5)</option>
+            <option value="Super Epica">Super Epica (÷2..÷5)</option>
+            <option value="Ultra Rara">Ultra Rara (×2..×5)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Carte Possedute -->
+      <div id="collection-owned-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5"></div>
+
+      <!-- Linea divisoria Carte Bloccate -->
+      <div class="relative py-4 flex items-center justify-center">
+        <div class="w-full border-t-2 border-dashed border-slate-300 dark:border-slate-700"></div>
+        <span class="px-4 py-1 rounded-full bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 whitespace-nowrap">
+          🔒 Carte bloccate
+        </span>
+        <div class="w-full border-t-2 border-dashed border-slate-300 dark:border-slate-700"></div>
+      </div>
+
+      <!-- Carte Bloccate -->
+      <div id="collection-locked-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5"></div>
+    </section>
+
+    <!-- ==================== CLASSIFICA ==================== -->
+    <section id="view-leaderboard" class="page-view hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-black">🏆 Classifica Globale</h1>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">Cerca giocatori tramite la lente d'ingrandimento, guarda la loro carta PFP e invia richieste d'amicizia.</p>
+        </div>
+
+        <div class="relative w-full sm:w-72">
+          <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="7" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35" />
+            </svg>
+          </span>
+          <input
+            id="leaderboard-search-input"
+            type="text"
+            oninput="renderLeaderboard()"
+            placeholder="Cerca utente..."
+            class="w-full pl-9 pr-8 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:border-amber-500"
+          />
+          <button type="button" onclick="clearLeaderboardSearch()" class="absolute inset-y-0 right-2.5 flex items-center text-slate-400 hover:text-slate-900 dark:hover:text-white text-xs">✕</button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-950/70 text-slate-500 dark:text-slate-400">
+                <th class="py-3 px-4">#</th>
+                <th class="py-3 px-4">Giocatore & PFP</th>
+                <th class="py-3 px-4">Ruolo</th>
+                <th class="py-3 px-4">Carte</th>
+                <th class="py-3 px-4">Vittorie</th>
+                <th class="py-3 px-4">Punti</th>
+                <th class="py-3 px-4 text-right">Azione</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-tbody" class="divide-y divide-slate-200 dark:divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== AMICI, REGALI MONETE & CHAT ==================== -->
+    <section id="view-social" class="page-view hidden space-y-6">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-black">🤝 Amici, Chat & Regali Monete</h1>
+        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+          Invia richieste d'amicizia, chatta e regala monete ai tuoi amici <strong>1 volta ogni 24 ore</strong>.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-4 space-y-4">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+            <h2 class="text-sm font-extrabold">Aggiungi Amico</h2>
+            <form onsubmit="handleSendFriendRequest(event)" class="flex gap-2">
+              <input id="friend-request-name" type="text" required placeholder="Nome giocatore..." class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm" />
+              <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">Invia</button>
+            </form>
+          </div>
+
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+            <h2 class="text-sm font-extrabold text-amber-600 dark:text-amber-300">Richieste Ricevute</h2>
+            <div id="friend-requests-list" class="space-y-2 text-xs"></div>
+          </div>
+
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+            <h2 class="text-sm font-extrabold text-emerald-600 dark:text-emerald-300">I Tuoi Amici</h2>
+            <div id="friends-list" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-8 space-y-4">
+          <!-- Chat -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between min-h-[290px]">
+            <div class="space-y-2 flex-1 flex flex-col">
+              <div class="pb-2 border-b border-slate-200 dark:border-slate-800">
+                <h2 id="chat-active-title" class="text-sm sm:text-base font-extrabold">Seleziona un amico per chattare</h2>
+              </div>
+              <div id="chat-messages-box" class="flex-1 max-h-52 overflow-y-auto space-y-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm">
+                <p class="text-slate-400 text-center py-6">Nessuna conversazione selezionata.</p>
+              </div>
+            </div>
+            <form onsubmit="handleSendChatMessage(event)" class="pt-3 flex gap-2">
+              <input id="chat-input" type="text" placeholder="Scrivi un messaggio..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm" />
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm">Invia</button>
+            </form>
+          </div>
+
+          <!-- Regala Monete (1 volta ogni 24h) -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm sm:text-base font-black text-amber-600 dark:text-amber-300">🎁 Regala Monete a un Amico (1 volta ogni 24h)</h2>
+              <span id="gift-coins-timer-label" class="text-xs font-bold text-slate-500">Pronto</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <select id="gift-friend-select" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm">
+                <option value="">Seleziona amico...</option>
+              </select>
+              <input id="gift-coins-amount" type="number" min="1" max="100" value="5" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm" placeholder="Quantità monete" />
+              <button id="gift-coins-btn" type="button" onclick="sendCoinsGiftToFriend()" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm disabled:opacity-50">
+                Invia Regalo 🪙
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCAMBIO CARTE (COOLDOWN 10M) ==================== -->
+    <section id="view-trade" class="page-view hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-black">🔄 Scambio Carte</h1>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">Scambia carte con amici o altri giocatori online (cooldown 10 minuti tra uno scambio e l'altro).</p>
+        </div>
+        <span id="trade-timer-label" class="px-3 py-1.5 rounded-xl bg-emerald-100 dark:bg-emerald-500/15 text-xs font-bold text-emerald-700 dark:text-emerald-300">Pronto allo scambio</span>
+      </div>
+
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <select id="trade-friend-select" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm">
+            <option value="">Seleziona giocatore...</option>
+          </select>
+          <select id="trade-give-select" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm">
+            <option value="">Carta da offrire...</option>
+          </select>
+          <select id="trade-want-select" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm">
+            <option value="">Carta richiesta...</option>
+          </select>
+          <button id="trade-propose-btn" type="button" onclick="proposeTrade()" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs sm:text-sm disabled:opacity-50">
+            Proponi Scambio
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-300">Scambi Ricevuti</h3>
+            <div id="trades-incoming-list" class="space-y-2 text-xs"></div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-300">Scambi Inviati</h3>
+            <div id="trades-outgoing-list" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== IMPOSTAZIONI ==================== -->
+    <section id="view-settings" class="page-view hidden max-w-2xl space-y-5">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-black" data-i18n="settings_title">⚙️ Impostazioni</h1>
+        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">Tema chiaro/scuro, lingue e personalizzazione logo.</p>
+      </div>
+
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm font-bold">Tema Visivo (Modalità Nera / Bianca)</p>
+            <p class="text-xs text-slate-500">Passa istantaneamente tra modalità scura e chiara.</p>
+          </div>
+          <button type="button" onclick="toggleThemeMode()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold">
+            <span id="theme-mode-label">Modalità Nera</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
+          <div>
+            <p class="text-sm font-bold">Lingua / Language</p>
+            <p class="text-xs text-slate-500">Italiano, English, Français, Español, Русский, Nederlands.</p>
+          </div>
+          <select id="settings-lang-select" onchange="setLanguage(this.value)" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm">
+            <option value="it">🇮🇹 Italiano</option>
+            <option value="en">🇬🇧 English</option>
+            <option value="fr">🇫🇷 Français</option>
+            <option value="es">🇪🇸 Español</option>
+            <option value="ru">🇷🇺 Русский</option>
+            <option value="nl">🇳🇱 Nederlands</option>
+          </select>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+          <p class="text-sm font-bold">URL Logo Personalizzato LockCards (opzionale)</p>
+          <div class="flex gap-2">
+            <input id="custom-logo-url-input" type="text" placeholder="https://... oppure assets/logo.png" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs" />
+            <button type="button" onclick="applyCustomLogoUrl()" class="px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs">Salva Logo</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SU DI NOI ==================== -->
+    <section id="view-about" class="page-view hidden max-w-3xl space-y-5">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-black">ℹ️ Su di noi</h1>
+        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">Team, crediti, sostenitori e supporto ufficiale di LockCards.</p>
+      </div>
+
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5 text-xs sm:text-sm leading-relaxed">
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+          <h2 class="text-base font-black text-amber-600 dark:text-amber-300">Crediti</h2>
+          <p><strong>Fondatori LockCards &amp; Staff:</strong> J0131 e Skill13</p>
+          <p><strong>Artwork &amp; Logo:</strong> Skill13, J0131, Alexs14</p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+          <h2 class="text-base font-black text-emerald-600 dark:text-emerald-300">Sostenitori</h2>
+          <p>Grazie a tutti i nostri sostenitori in questo progetto! Questi includono: <strong>Giadyx15, Gioy104, Mimmo Cammonz, Samususeeeeeee</strong></p>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
+          <h2 class="text-base font-black text-sky-600 dark:text-sky-300">Come contattarci</h2>
+          <p>
+            Invia un'email all'indirizzo <a href="mailto:lockcardsofficial@gmail.com" class="underline font-bold text-amber-600 dark:text-amber-300">lockcardsofficial@gmail.com</a> e scrivi qual'è il tuo problema.
+            Il sito di supporto è: <a href="https://support.lockcards.example.com" target="_blank" rel="noopener noreferrer" class="underline font-bold text-sky-600 dark:text-sky-400">https://support.lockcards.example.com</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ACCOUNT & PANNELLI STAFF ==================== -->
+    <section id="view-account" class="page-view hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-black">👤 Account & Profilo</h1>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">Scegli la tua carta PFP, gestisci i tuoi dati o controlla i pannelli Staff.</p>
+        </div>
+        <button type="button" onclick="logoutCurrentUser()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-bold">
+          Logout
+        </button>
+      </div>
+
+      <!-- Info Utente + Selezione PFP -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs sm:text-sm">
+          <div>
+            <p class="text-slate-500">Username</p>
+            <p id="acc-username" class="font-extrabold mt-0.5">-</p>
+          </div>
+          <div>
+            <p class="text-slate-500">Email</p>
+            <p id="acc-email" class="font-bold mt-0.5 break-all">-</p>
+          </div>
+          <div>
+            <p class="text-slate-500">Ruolo</p>
+            <p id="acc-role" class="font-extrabold text-amber-600 dark:text-amber-300 mt-0.5">-</p>
+          </div>
+          <div>
+            <p class="text-slate-500">Statistiche</p>
+            <p id="acc-stats" class="font-bold text-emerald-600 dark:text-emerald-300 mt-0.5">0V / 0P • 0 pt</p>
+          </div>
+        </div>
+
+        <!-- Selettore PFP da Carte Possedute -->
+        <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-bold">🖼️ Immagine Profilo (PFP) da Carta Posseduta</p>
+            <p class="text-xs text-slate-500">Mostrata in classifica, lobby e agli altri giocatori online.</p>
+          </div>
+          <div class="flex gap-2">
+            <select id="acc-pfp-card-select" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm">
+              <option value="">Nessuna PFP</option>
+            </select>
+            <button type="button" onclick="saveProfileCardPfp()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm">
+              Imposta PFP
+            </button>
+          </div>
+        </div>
+
+        <!-- Reset Personale con Password -->
+        <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-bold text-rose-600 dark:text-rose-400">⚠️ Reset Account</p>
+            <p class="text-xs text-slate-500">Azzera tutte le carte, le monete e le statistiche. Richiede conferma e password.</p>
+          </div>
+          <button type="button" onclick="openOwnResetModal()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs sm:text-sm shrink-0">
+            Reset Account
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== PANNELLO SYSADMIN ==================== -->
+      <div id="sysadmin-panel" class="hidden rounded-2xl bg-white dark:bg-slate-900 border-2 border-amber-400 p-5 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <h2 class="text-lg font-black text-amber-600 dark:text-amber-300">👑 Pannello SysAdmin</h2>
+            <p class="text-xs text-slate-500">Gestione totale server, monete (+/-), pacchetti gratis, codici, manutenzione e EmailJS.</p>
+          </div>
+          <button id="toggle-sysadmin-mode-btn" type="button" onclick="toggleSysAdminMode()" class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm bg-amber-400 hover:bg-amber-300 text-slate-950 transition">
+            Disattiva Modalità SysAdmin
+          </button>
+        </div>
+
+        <div id="sysadmin-active-tools" class="space-y-6">
+          <!-- 1. Aggiungi/Togli Monete + Spawn VIP Token -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
+              <h3 class="text-sm font-bold">Aggiungi / Togli Monete al Tuo Account (usa - per togliere)</h3>
+              <div class="flex flex-wrap gap-2">
+                <input id="sys-add-coins" type="number" value="100" class="w-28 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm" placeholder="Monete (+/-)" />
+                <input id="sys-add-rainbow" type="number" value="10" class="w-28 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm" placeholder="Arcobaleno (+/-)" />
+                <button type="button" onclick="sysGrantCoins()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm">
+                  Applica
+                </button>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
+              <h3 class="text-sm font-bold">🎟️ Gettone VIP Negozio Gratis (2 Settimane)</h3>
+              <p class="text-xs text-slate-500">Forza lo spawn del gettone rarissimo (0.001%) al prossimo pacchetto che apri.</p>
+              <button id="sys-force-vip-btn" type="button" onclick="toggleForceVipNextPack()" class="px-4 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-bold text-xs sm:text-sm">
+                Forza Spawn Gettone VIP al prossimo pacchetto: OFF
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Apri Qualsiasi Pacchetto Gratis (incluso Mitico) -->
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
+            <h3 class="text-sm font-bold">📦 Apri Pacchetti Gratis (Incluso Pacchetto Mitico)</h3>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="openPack('comune', 'normal', true)" class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-xs font-bold">Comune</button>
+              <button type="button" onclick="openPack('raro', 'normal', true)" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">Raro</button>
+              <button type="button" onclick="openPack('epico', 'normal', true)" class="px-3 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-bold">Epico</button>
+              <button type="button" onclick="openPack('mitico', 'normal', true)" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">Mitico (Esclusivo)</button>
+              <button type="button" onclick="openPack('leggendario', 'normal', true)" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold">Leggendario</button>
+              <button type="button" onclick="openPack('divino', 'normal', true)" class="px-3 py-1.5 rounded-lg rainbow-badge text-white text-xs font-bold">Divino</button>
+              <button type="button" onclick="openPack('fullhouse', 'normal', true)" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Full House</button>
+              <button type="button" onclick="openPack('complesso', 'normal', true)" class="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-bold">Complesso</button>
+            </div>
+          </div>
+
+          <!-- 3. Richieste Codici Admin/SysAdmin + Permesso Globale Codice Admin -->
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold">🛡️ Richieste Codice Admin / SysAdmin & Permessi</h3>
+                <p class="text-xs text-slate-500">Approva o rifiuta chi ha inserito <code>string_append-shoebench+admin/sysadmin</code>.</p>
+              </div>
+              <button id="toggle-global-admin-code-btn" type="button" onclick="toggleGlobalAdminCodeAllowance()" class="px-3.5 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold">
+                Permesso Codice Admin Giocatori: ON
+              </button>
+            </div>
+            <div id="sysadmin-role-requests-list" class="space-y-2 text-xs"></div>
+          </div>
+
+          <!-- 4. Generatore Locale di Codici -->
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
+            <h3 class="text-sm font-bold">🎟️ Crea Nuovo Codice Locale (Senza aggiornare il sito)</h3>
+            <form onsubmit="handleCreateCustomCode(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs sm:text-sm">
+              <input id="custom-code-name" type="text" required placeholder="Nome codice (es. ESTATE2026)" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+              <select id="custom-code-type" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+                <option value="coins">Monete Normali</option>
+                <option value="rainbow">Monete Arcobaleno</option>
+                <option value="pack_epico">Pacchetto Epico</option>
+                <option value="pack_leggendario">Pacchetto Leggendario</option>
+                <option value="pack_divino">Pacchetto Divino</option>
+                <option value="pack_complesso">Pacchetto Complesso</option>
+              </select>
+              <input id="custom-code-value" type="number" min="1" value="25" placeholder="Quantità (se monete)" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black">Crea Codice</button>
+            </form>
+            <div id="custom-codes-list" class="flex flex-wrap gap-2 text-xs"></div>
+          </div>
+
+          <!-- 5. Modalità Manutenzione -->
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-rose-500/40 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-rose-600 dark:text-rose-400">🚧 Modalità Manutenzione Server</h3>
+                <p class="text-xs text-slate-500">Blocca istantaneamente il sito a tutti tranne SysAdmin e Admin.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="maint-minutes-input" type="number" min="1" value="15" class="w-24 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs" placeholder="Minuti" />
+                <button id="maint-toggle-btn" type="button" onclick="toggleMaintenanceMode()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs">
+                  Attiva Manutenzione
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6. Festività & Config EmailJS Reale -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2.5">
+              <h3 class="text-sm font-bold">🎄 Simulazione Festività</h3>
+              <select id="holiday-mode-select" onchange="setHolidayOverride(this.value)" class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs">
+                <option value="auto">Automatico (Data Reale)</option>
+                <option value="christmas">🎄 Natale (25 Dicembre)</option>
+                <option value="blackfriday">🖤 Black Friday (27 Novembre)</option>
+                <option value="normal">Giorno Normale</option>
+              </select>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2.5">
+              <h3 class="text-sm font-bold">✉️ Configurazione EmailJS (Invio Reale a lockcardsofficial@gmail.com)</h3>
+              <div class="grid grid-cols-3 gap-1.5">
+                <input id="ejs-service-id" type="text" placeholder="Service ID" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[11px]" />
+                <input id="ejs-template-id" type="text" placeholder="Template ID" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[11px]" />
+                <input id="ejs-public-key" type="text" placeholder="Public Key" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[11px]" />
+              </div>
+              <button type="button" onclick="saveIntegrationsConfig()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold">Salva Config EmailJS</button>
+            </div>
+          </div>
+
+          <!-- 7. Resetta Account Utente (con ricerca) -->
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-amber-600 dark:text-amber-300">🔄 Resetta account utente</h3>
+              <input id="sys-reset-search" type="text" oninput="renderAccount()" placeholder="🔍 Cerca utente da resettare..." class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs" />
+            </div>
+            <div id="sysadmin-reset-users-list" class="space-y-2 text-xs max-h-48 overflow-y-auto"></div>
+          </div>
+
+          <!-- 8. Gestione Ruoli Utenti -->
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
+            <h3 class="text-sm font-bold">👥 Gestione Ruoli Utenti</h3>
+            <div id="sysadmin-users-list" class="space-y-2 text-xs max-h-56 overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PANNELLO BAN (SYSADMIN E ADMIN) ==================== -->
+      <div id="staff-ban-panel" class="hidden rounded-2xl bg-white dark:bg-slate-900 border border-rose-500/50 p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-black text-rose-600 dark:text-rose-400">🔨 Menu Ban Giocatori</h2>
+            <p class="text-xs text-slate-500">Cerca il giocatore, scegli i giorni (o Permanente) e applica il ban.</p>
+          </div>
+          <input id="ban-user-search" type="text" oninput="renderAccount()" placeholder="🔍 Cerca giocatore da bannare..." class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs" />
+        </div>
+
+        <form onsubmit="handleApplyBan(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs sm:text-sm">
+          <select id="ban-target-select" required class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700">
+            <option value="">Seleziona utente...</option>
+          </select>
+          <input id="ban-days-input" type="number" min="1" value="7" placeholder="Giorni" class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700" />
+          <label class="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 cursor-pointer">
+            <input id="ban-permanent-chk" type="checkbox" onchange="document.getElementById('ban-days-input').disabled = this.checked" class="w-4 h-4 accent-rose-500" />
+            <span class="text-xs font-bold text-rose-600 dark:text-rose-300">Permanente</span>
+          </label>
+          <input id="ban-reason-input" type="text" placeholder="Motivo del ban..." class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700" />
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold">Applica Ban</button>
+        </form>
+
+        <div id="banned-users-list" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== SCHERMATA MODALITÀ MANUTENZIONE ==================== -->
+  <div id="maintenance-screen" class="fixed inset-0 z-[75] hidden bg-slate-950 text-white flex-col items-center justify-between p-6 text-center">
+    <div class="pt-4">
+      <div class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl border border-dashed border-amber-400/70 bg-slate-900">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+        <span class="font-black tracking-widest text-lg text-amber-300">LOCKCARDS</span>
+      </div>
+    </div>
+
+    <div class="max-w-xl space-y-4">
+      <h2 class="text-2xl sm:text-4xl font-black text-amber-300">Siamo spiacenti!</h2>
+      <p class="text-base sm:text-lg text-slate-200 leading-relaxed">
+        Il nostro server è attualmente in manuntenzione. Ci scusiamo per eventuali inconvenienze!
+      </p>
+      <p id="maintenance-timer-display" class="text-lg sm:text-xl font-black text-emerald-400">
+        Tempo estimato: 15m 0s
+      </p>
+      <div class="pt-4">
+        <button type="button" onclick="openAuthModal('login')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">
+          Accesso Staff (Admin / SysAdmin)
+        </button>
+      </div>
+    </div>
+
+    <div class="max-w-lg w-full p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
+      <p class="text-[11px] uppercase tracking-wider text-amber-400 font-bold mb-1">💡 Tip &amp; Tricks</p>
+      <p id="maintenance-tip-text" class="text-xs sm:text-sm text-slate-300">
+        Usa il codice "thx" nel negozio per ricevere subito una carta Epica gratuita!
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== SCHERMATA BAN + APPEAL ==================== -->
+  <div id="ban-screen" class="fixed inset-0 z-[70] hidden bg-slate-950/95 items-center justify-center p-4">
+    <div class="max-w-lg w-full rounded-3xl bg-slate-900 border-2 border-rose-500 p-6 sm:p-8 space-y-5 text-center shadow-2xl text-white">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-500/15 border border-rose-500/40 flex items-center justify-center text-2xl">⛔</div>
+      <div class="space-y-1">
+        <h2 class="text-2xl font-black text-rose-400">Account Bannato</h2>
+        <p id="ban-screen-duration" class="text-sm font-bold">-</p>
+        <p id="ban-screen-reason" class="text-xs text-slate-400">-</p>
+      </div>
+      <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-left space-y-2 text-xs sm:text-sm">
+        <p class="font-bold text-amber-300">Sezione Appeal</p>
+        <p class="text-slate-300">
+          Contatta <a href="mailto:lockcardsofficial@gmail.com" class="underline font-bold text-amber-300">lockcardsofficial@gmail.com</a> indicando il tuo username per richiedere revisione.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3 justify-center">
+        <a id="ban-appeal-mailto" href="mailto:lockcardsofficial@gmail.com" class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm">
+          Invia Appeal
+        </a>
+        <button type="button" onclick="logoutCurrentUser()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm">
+          Logout
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE LOGIN / REGISTRAZIONE ==================== -->
+  <div id="auth-modal" class="fixed inset-0 z-[85] hidden bg-black/75 items-center justify-center p-4">
+    <div class="max-w-md w-full rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <h2 id="auth-modal-title" class="text-xl font-black">Accedi a LockCards</h2>
+        <button type="button" onclick="closeAuthModal()" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">✕</button>
+      </div>
+
+      <button
+        type="button"
+        onclick="openGoogleAccountChooser()"
+        class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 border border-slate-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2.5 shadow-sm transition"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+          <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+          <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/>
+          <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+        </svg>
+        <span>Sign in with Google</span>
+      </button>
+
+      <div class="relative text-center text-xs text-slate-400">
+        <span class="bg-white dark:bg-slate-900 px-2 relative z-10">oppure Username, Email &amp; Password</span>
+        <div class="absolute inset-x-0 top-1/2 border-t border-slate-200 dark:border-slate-800"></div>
+      </div>
+
+      <form onsubmit="handleAuthFormSubmit(event)" class="space-y-3">
+        <div id="auth-username-wrap">
+          <label class="block text-xs font-semibold mb-1">Username</label>
+          <input id="auth-username" type="text" placeholder="Es. ShadowGamer99" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Email</label>
+          <input id="auth-email" type="email" required placeholder="nome@esempio.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Password</label>
+          <input id="auth-password" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-sm">Conferma</button>
+      </form>
+
+      <div class="flex items-center justify-between text-xs text-slate-500">
+        <button type="button" onclick="toggleAuthModalMode()" class="underline text-amber-600 dark:text-amber-300 font-semibold">
+          <span id="auth-switch-text">Non hai un account? Creane uno</span>
+        </button>
+        <button type="button" onclick="closeAuthModal(); loginAsGuest();" class="underline font-semibold">Entra come Ospite</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE GOOGLE "CHOOSE AN ACCOUNT" ==================== -->
+  <div id="google-chooser-modal" class="fixed inset-0 z-[90] hidden bg-[#f0f4f9] text-[#1f1f1f] flex-col items-center justify-center p-4">
+    <div class="max-w-[780px] w-full rounded-[28px] bg-white shadow-lg border border-slate-200/80 overflow-hidden">
+      <!-- Barra intestazione Google -->
+      <div class="px-6 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <svg class="w-5 h-5" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+            <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <span class="text-sm font-medium text-slate-600">Sign in with Google</span>
+        </div>
+        <button type="button" onclick="closeGoogleAccountChooser()" class="text-xs text-slate-500 hover:text-slate-900 px-2 py-1 rounded-lg hover:bg-slate-100">✕</button>
+      </div>
+
+      <!-- Corpo a 2 colonne stile Google Choose an account -->
+      <div class="p-6 sm:p-10 grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div class="space-y-3">
+          <h2 class="text-3xl sm:text-[34px] font-normal tracking-tight text-slate-900">Choose an account</h2>
+          <p class="text-sm text-slate-700">
+            to continue to <span class="text-[#0b57d0] font-medium">LockCards</span>
+          </p>
+        </div>
+
+        <div class="space-y-4">
+          <!-- Vista Lista Account + Use another account -->
+          <div id="google-chooser-list-view" class="divide-y divide-slate-200 border-b border-slate-200">
+            <div id="google-accounts-list" class="divide-y divide-slate-200"></div>
+            <button
+              type="button"
+              onclick="showGoogleAnotherAccountForm(true)"
+              class="w-full py-3.5 px-2 flex items-center gap-3.5 hover:bg-slate-100/80 text-left transition"
+            >
+              <span class="w-8 h-8 rounded-full border border-slate-400 flex items-center justify-center text-slate-600">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+              </span>
+              <span class="text-sm font-medium text-slate-800">Use another account</span>
+            </button>
+          </div>
+
+          <!-- Form "Use another account" -->
+          <form id="google-another-account-form" onsubmit="handleGoogleAnotherAccountSubmit(event)" class="hidden space-y-3 p-3.5 rounded-2xl border border-slate-200 bg-slate-50">
+            <p class="text-xs font-bold text-slate-700">Inserisci il tuo account Google</p>
+            <input id="google-new-name" type="text" required placeholder="Nome e Cognome / Username" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm" />
+            <input id="google-new-email" type="email" required placeholder="Email o Gmail (es. utente@gmail.com)" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm" />
+            <div class="flex justify-end gap-2 pt-1">
+              <button type="button" onclick="showGoogleAnotherAccountForm(false)" class="px-3 py-1.5 rounded-full text-xs font-semibold text-[#0b57d0] hover:bg-blue-50">Indietro</button>
+              <button type="submit" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-[#0b57d0] text-white hover:bg-blue-700">Avanti</button>
+            </div>
+          </form>
+
+          <p class="text-xs text-slate-600 leading-relaxed pt-2">
+            Before using this app, you can review LockCards’s
+            <a href="#privacy" onclick="event.preventDefault(); showToast('Privacy Policy di LockCards', 'info');" class="text-[#0b57d0] font-medium hover:underline">privacy policy</a>
+            and
+            <a href="#terms" onclick="event.preventDefault(); showToast('Terms of Service di LockCards', 'info');" class="text-[#0b57d0] font-medium hover:underline">Terms of Service</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Google Chooser -->
+    <div class="max-w-[780px] w-full px-2 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+      <select aria-label="Google Chooser Language" class="bg-transparent text-slate-700 focus:outline-none">
+        <option>English (United Kingdom)</option>
+        <option>Italiano</option>
+        <option>Français</option>
+        <option>Español</option>
+      </select>
+      <div class="flex items-center gap-5">
+        <a href="#help" onclick="event.preventDefault(); showToast('Supporto: lockcardsofficial@gmail.com', 'info');" class="hover:underline">Help</a>
+        <a href="#privacy" onclick="event.preventDefault(); showToast('Privacy Policy', 'info');" class="hover:underline">Privacy</a>
+        <a href="#terms" onclick="event.preventDefault(); showToast('Terms of Service', 'info');" class="hover:underline">Terms</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE RESET PERSONALE CON PASSWORD ==================== -->
+  <div id="own-reset-modal" class="fixed inset-0 z-[90] hidden bg-black/80 items-center justify-center p-4">
+    <div class="max-w-md w-full rounded-3xl bg-white dark:bg-slate-900 border border-rose-500 p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-black text-rose-600 dark:text-rose-400">⚠️ Sei sicuro di voler resettare?</h2>
+        <button type="button" onclick="closeOwnResetModal()" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">✕</button>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+        Questa operazione azzera permanentemente le tue carte, monete e statistiche. Inserisci la tua password per confermare.
+      </p>
+      <form onsubmit="confirmOwnAccountReset(event)" class="space-y-3">
+        <input id="own-reset-password-input" type="password" required placeholder="Inserisci la tua password..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm" />
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeOwnResetModal()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">Annulla</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black">Conferma Reset</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE VERIFICA CODICE EMAIL (ZERO SPOILER CODICE) ==================== -->
+  <div id="email-code-modal" class="fixed inset-0 z-[90] hidden bg-black/80 items-center justify-center p-4">
+    <div class="max-w-md w-full rounded-3xl bg-white dark:bg-slate-900 border border-amber-500 p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-black text-amber-600 dark:text-amber-300">✉️ Verifica Email LockCards</h2>
+        <button type="button" onclick="closeEmailCodeModal()" class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">✕</button>
+      </div>
+      <p id="email-code-description" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      <div id="email-code-status-box" class="p-3 rounded-xl bg-amber-50 dark:bg-slate-950 border border-amber-300 dark:border-slate-800 text-xs text-amber-800 dark:text-amber-200">
+        Controlla la casella <strong>lockcardsofficial@gmail.com</strong> (oppure chiedi al SysAdmin di accettare la richiesta nel pannello SysAdmin) e inserisci qui il codice di conferma.
+      </div>
+      <form onsubmit="handleVerifyEmailCode(event)" class="space-y-3">
+        <input id="email-code-input" type="text" required placeholder="Inserisci codice di conferma..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-mono tracking-widest" />
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm">Conferma Codice</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // COSTANTI GLOBALI & MULTILINGUA (IT, EN, FR, ES, RU, NL)
+    // =========================================================================
+    const STORAGE_KEY_DB = 'lockcards_users_db';
+    const STORAGE_KEY_SESSION = 'lockcards_session_v3';
+    const STORAGE_KEY_PREFS = 'lockcards_prefs_v3';
+    const STORAGE_KEY_SERVER = 'lockcards_server_v3';
+    const OFFICIAL_EMAIL = 'lockcardsofficial@gmail.com';
+
+    const I18N = {
+      it: {
+        nav_title: 'Navigazione', nav_home: '🏠 Home', nav_shop: '🛍️ Negozio', nav_collection: '🃏 Collezione',
+        nav_leaderboard: '🏆 Classifica', nav_social: '🤝 Amici & Chat', nav_trade: '🔄 Scambio',
+        nav_settings: '⚙️ Impostazioni', nav_about: 'ℹ️ Su di noi', nav_account: '👤 Account',
+        nav_login: 'Login', btn_play: '⚔️ Gioca', btn_open_shop: '🛍️ Apri Pacchetti',
+        shop_title: 'Negozio LockCards', settings_title: '⚙️ Impostazioni'
+      },
+      en: {
+        nav_title: 'Navigation', nav_home: '🏠 Home', nav_shop: '🛍️ Shop', nav_collection: '🃏 Collection',
+        nav_leaderboard: '🏆 Leaderboard', nav_social: '🤝 Friends & Chat', nav_trade: '🔄 Trade',
+        nav_settings: '⚙️ Settings', nav_about: 'ℹ️ About Us', nav_account: '👤 Account',
+        nav_login: 'Login', btn_play: '⚔️ Play', btn_open_shop: '🛍️ Open Packs',
+        shop_title: 'LockCards Shop', settings_title: '⚙️ Settings'
+      },
+      fr: {
+        nav_title: 'Navigation', nav_home: '🏠 Accueil', nav_shop: '🛍️ Boutique', nav_collection: '🃏 Collection',
+        nav_leaderboard: '🏆 Classement', nav_social: '🤝 Amis & Chat', nav_trade: '🔄 Échange',
+        nav_settings: '⚙️ Paramètres', nav_about: 'ℹ️ À propos', nav_account: '👤 Compte',
+        nav_login: 'Connexion', btn_play: '⚔️ Jouer', btn_open_shop: '🛍️ Ouvrir des Packs',
+        shop_title: 'Boutique LockCards', settings_title: '⚙️ Paramètres'
+      },
+      es: {
+        nav_title: 'Navegación', nav_home: '🏠 Inicio', nav_shop: '🛍️ Tienda', nav_collection: '🃏 Colección',
+        nav_leaderboard: '🏆 Clasificación', nav_social: '🤝 Amigos y Chat', nav_trade: '🔄 Intercambio',
+        nav_settings: '⚙️ Ajustes', nav_about: 'ℹ️ Sobre nosotros', nav_account: '👤 Cuenta',
+        nav_login: 'Iniciar sesión', btn_play: '⚔️ Jugar', btn_open_shop: '🛍️ Abrir Sobres',
+        shop_title: 'Tienda LockCards', settings_title: '⚙️ Ajustes'
+      },
+      ru: {
+        nav_title: 'Навигация', nav_home: '🏠 Главная', nav_shop: '🛍️ Магазин', nav_collection: '🃏 Коллекция',
+        nav_leaderboard: '🏆 Рейтинг', nav_social: '🤝 Друзья и Чат', nav_trade: '🔄 Обмен',
+        nav_settings: '⚙️ Настройки', nav_about: 'ℹ️ О нас', nav_account: '👤 Аккаунт',
+        nav_login: 'Войти', btn_play: '⚔️ Играть', btn_open_shop: '🛍️ Открыть Паки',
+        shop_title: 'Магазин LockCards', settings_title: '⚙️ Настройки'
+      },
+      nl: {
+        nav_title: 'Navigatie', nav_home: '🏠 Home', nav_shop: '🛍️ Winkel', nav_collection: '🃏 Collectie',
+        nav_leaderboard: '🏆 Ranglijst', nav_social: '🤝 Vrienden & Chat', nav_trade: '🔄 Ruilen',
+        nav_settings: '⚙️ Instellingen', nav_about: 'ℹ️ Over ons', nav_account: '👤 Account',
+        nav_login: 'Inloggen', btn_play: '⚔️ Spelen', btn_open_shop: '🛍️ Open Pakketten',
+        shop_title: 'LockCards Winkel', settings_title: '⚙️ Instellingen'
+      }
+    };
+
+    const TIPS_AND_TRICKS = [
+      'Usa il codice "thx" nel negozio per ricevere subito una carta Epica gratuita!',
+      'Le carte Divino Supremo hanno 1000 punti e un\'abilità speciale attivabile in battaglia!',
+      'Puoi regalare monete ai tuoi amici una volta ogni 24 ore nella sezione Amici & Chat.',
+      'Le carte complesse Super Epica (÷2..÷5) e Ultra Rara (×2..×5) possono ribaltare qualsiasi duello!',
+      'Controlla il negozio ogni giorno: le 5 offerte giornaliere cambiano automaticamente ogni 24 ore.'
+    ];
+
+    // =========================================================================
+    // GENERAZIONE 200 CARTE (8 RARITÀ NORMALI + 5 COMPLESSE SENZA 1)
+    // =========================================================================
+    const NORMAL_RARITIES = [
+      { name: 'Comune', min: 0, max: 99 },
+      { name: 'Non comune', min: 100, max: 199 },
+      { name: 'Rara', min: 200, max: 399 },
+      { name: 'Epica', min: 400, max: 599 },
+      { name: 'Mitica', min: 600, max: 799 },
+      { name: 'Leggendaria', min: 800, max: 999 },
+      { name: 'Divina', min: 1000, max: 1000 },
+      { name: 'Divino Supremo', min: 1000, max: 1000 }
+    ];
+
+    const SUPREME_ABILITIES = [
+      'Scudo Astrale (+250 pt bonus)',
+      'Furia Divina (Raddoppia il modificatore)',
+      'Sigillo Temporale (Annulla malus avversario)',
+      'Ascensione Cosmica (+400 pt puri)'
+    ];
+
+    function generate200Cards() {
+      const cards = [];
+      let id = 1;
+
+      // 176 carte normali sulle 8 rarità normali
+      const counts = [42, 34, 30, 24, 18, 14, 8, 6];
+      counts.forEach((cnt, rIdx) => {
+        const r = NORMAL_RARITIES[rIdx];
+        for (let i = 0; i < cnt; i++) {
+          const pts = r.min === r.max
+            ? r.max
+            : Math.round(r.min + ((r.max - r.min) * (i / Math.max(1, cnt - 1))));
+          const numStr = String(id).padStart(3, '0');
+          const isSupreme = r.name === 'Divino Supremo';
+          cards.push({
+            id,
+            name: `${r.name} #${numStr}`,
+            rarity: r.name,
+            isComplex: false,
+            points: pts,
+            ability: isSupreme ? SUPREME_ABILITIES[i % SUPREME_ABILITIES.length] : null,
+            valueLabel: isSupreme ? '1000 ★' : `${pts} pt`,
+            image: `assets/cards/${numStr}.png`
+          });
+          id++;
+        }
+      });
+
+      // 24 carte complesse -> Totale 200 carte esatte (nessun valore 1 su √, ÷, ×)
+      [10, 50, 120, 250, 380, 500].forEach((v) => {
+        const numStr = String(id).padStart(3, '0');
+        cards.push({ id, name: `Super rara (+${v})`, rarity: 'Super rara', isComplex: true, op: '+', modValue: v, points: v, valueLabel: `+${v}`, image: `assets/cards/${numStr}.png` });
+        id++;
+      });
+      [10, 50, 120, 250, 380, 500].forEach((v) => {
+        const numStr = String(id).padStart(3, '0');
+        cards.push({ id, name: `Paurosa (-${v})`, rarity: 'Paurosa', isComplex: true, op: '-', modValue: v, points: -v, valueLabel: `-${v}`, image: `assets/cards/${numStr}.png` });
+        id++;
+      });
+      [2, 3, 4, 5].forEach((v) => {
+        const numStr = String(id).padStart(3, '0');
+        cards.push({ id, name: `place_holder0 (√${v})`, rarity: 'place_holder0', isComplex: true, op: '√', modValue: v, points: 0, valueLabel: `√${v}`, image: `assets/cards/${numStr}.png` });
+        id++;
+      });
+      [2, 3, 4, 5].forEach((v) => {
+        const numStr = String(id).padStart(3, '0');
+        cards.push({ id, name: `Super Epica (÷${v})`, rarity: 'Super Epica', isComplex: true, op: '÷', modValue: v, points: 0, valueLabel: `÷${v}`, image: `assets/cards/${numStr}.png` });
+        id++;
+      });
+      [2, 3, 4, 5].forEach((v) => {
+        const numStr = String(id).padStart(3, '0');
+        cards.push({ id, name: `Ultra Rara (×${v})`, rarity: 'Ultra Rara', isComplex: true, op: '×', modValue: v, points: 0, valueLabel: `×${v}`, image: `assets/cards/${numStr}.png` });
+        id++;
+      });
+
+      return cards;
+    }
+
+    const ALL_CARDS = generate200Cards();
+
+    // =========================================================================
+    // DEFINIZIONE PACCHETTI (5 CARTE CIASCUNO + PROBABILITÀ ESATTE)
+    // =========================================================================
+    function standardPackCoinReward() {
+      // 45% -> 5 monete, 15% -> 10 monete, 40% -> nulla
+      const r = Math.random();
+      if (r < 0.45) return { coins: 5, rainbow: 0 };
+      if (r < 0.60) return { coins: 10, rainbow: 0 };
+      return { coins: 0, rainbow: 0 };
+    }
+
+    const PACKS = [
+      {
+        id: 'comune',
+        name: 'Pacchetto Comune',
+        hiddenInShop: false,
+        costNormal: 0,
+        bfCostNormal: 0,
+        costRainbow: 0,
+        bfCostRainbow: 0,
+        desc: '5 carte: Comune 55%, Non comune 30%, Rara 15%. Bonus: max 1 moneta normale (non sempre).',
+        pool: ['Comune', 'Non comune', 'Rara'],
+        weights: [0.55, 0.30, 0.15],
+        complexChance: 0,
+        coinReward: () => ({ coins: Math.random() < 0.40 ? 1 : 0, rainbow: 0 })
+      },
+      {
+        id: 'raro',
+        name: 'Pacchetto Raro',
+        hiddenInShop: false,
+        costNormal: 5,
+        bfCostNormal: 1,
+        costRainbow: 0,
+        bfCostRainbow: 0,
+        desc: '5 carte: Comune 33%, Non comune 27%, Rara 23%, Epico 17%.',
+        pool: ['Comune', 'Non comune', 'Rara', 'Epica'],
+        weights: [0.33, 0.27, 0.23, 0.17],
+        complexChance: 0,
+        coinReward: standardPackCoinReward
+      },
+      {
+        id: 'epico',
+        name: 'Pacchetto Epico',
+        hiddenInShop: false,
+        costNormal: 10,
+        bfCostNormal: 5,
+        costRainbow: 0,
+        bfCostRainbow: 0,
+        desc: '5 carte: Non comune 37%, Rara 35%, Epica 28% + 23% carta complessa extra.',
+        pool: ['Non comune', 'Rara', 'Epica'],
+        weights: [0.37, 0.35, 0.28],
+        complexChance: 0.23,
+        coinReward: standardPackCoinReward
+      },
+      {
+        id: 'mitico',
+        name: 'Pacchetto Mitico',
+        hiddenInShop: true, // Rimosso dal negozio normale, apribile nel pannello SysAdmin
+        costNormal: 15,
+        bfCostNormal: 10,
+        costRainbow: 0,
+        bfCostRainbow: 0,
+        desc: 'Non comune 5%, Raro 10%, Epico 25%, Mitico 40%, Leggendario 15%, Divino 5%.',
+        pool: ['Non comune', 'Rara', 'Epica', 'Mitica', 'Leggendaria', 'Divina'],
+        weights: [0.05, 0.10, 0.25, 0.40, 0.15, 0.05],
+        complexChance: 0.25,
+        coinReward: standardPackCoinReward
+      },
+      {
+        id: 'leggendario',
+        name: 'Pacchetto Leggendario',
+        hiddenInShop: false,
+        costNormal: 20,
+        bfCostNormal: 15,
+        costRainbow: 0,
+        bfCostRainbow: 0,
+        desc: '5 carte: Epica 50%, Mitica 32%, Leggendaria 18% + 32% carte complesse.',
+        pool: ['Epica', 'Mitica', 'Leggendaria'],
+        weights: [0.50, 0.32, 0.18],
+        complexChance: 0.32,
+        coinReward: standardPackCoinReward
+      },
+      {
+        id: 'divino',
+        name: 'Pacchetto Divino',
+        hiddenInShop: false,
+        costNormal: 200,
+        bfCostNormal: 25,
+        costRainbow: 20,
+        bfCostRainbow: 5,
+        desc: '5 carte: Mitico 60%, Leggendario 35%, Divino/Divino Supremo 5% + 45% carte complesse.',
+        pool: ['Mitica', 'Leggendaria', 'Divina_Group'],
+        weights: [0.60, 0.35, 0.05],
+        complexChance: 0.45,
+        coinReward: standardPackCoinReward
+      },
+      {
+        id: 'fullhouse',
+        name: 'Pacchetto Full House',
+        hiddenInShop: false,
+        costNormal: 15,
+        bfCostNormal: 10,
+        costRainbow: 0,
+        bfCostRainbow: 0,
+        desc: 'Comune 28%, Non Comune 25%, Raro 21%, Epico 16%, Mitico 6%, Leggendario 3%, Divino/Supremo 1% + 32% complesse.',
+        pool: ['Comune', 'Non comune', 'Rara', 'Epica', 'Mitica', 'Leggendaria', 'Divina_Group'],
+        weights: [0.28, 0.25, 0.21, 0.16, 0.06, 0.03, 0.01],
+        complexChance: 0.32,
+        coinReward: standardPackCoinReward
+      },
+      {
+        id: 'complesso',
+        name: 'Pacchetto Complesso',
+        hiddenInShop: false,
+        costNormal: 25,
+        bfCostNormal: 12,
+        costRainbow: 0,
+        bfCostRainbow: 0,
+        desc: 'Solo carte complesse: Super Raro 35%, Pauroso 35%, Ultra Rara 15%, Super Epica 15%.',
+        onlyComplex: true,
+        complexPool: ['Super rara', 'Paurosa', 'Ultra Rara', 'Super Epica'],
+        complexWeights: [0.35, 0.35, 0.15, 0.15],
+        complexChance: 0,
+        coinReward: standardPackCoinReward
+      },
+      {
+        id: 'epica_garantita',
+        name: 'Pacchetto Epica Garantita',
+        hiddenInShop: false,
+        costNormal: 20,
+        bfCostNormal: 5,
+        costRainbow: 0,
+        bfCostRainbow: 0,
+        desc: 'Esattamente 1 Epica garantita + 4 carte con percentuali Pacchetto Epico (senza altre Epiche).',
+        pool: ['Non comune', 'Rara'],
+        weights: [0.37, 0.35],
+        guaranteedSingle: 'Epica',
+        complexChance: 0.23,
+        coinReward: standardPackCoinReward
+      },
+      {
+        id: 'mitica_garantita',
+        name: 'Pacchetto Mitica Garantita',
+        hiddenInShop: false,
+        costNormal: 30,
+        bfCostNormal: 10,
+        costRainbow: 0,
+        bfCostRainbow: 0,
+        desc: 'Esattamente 1 Mitica garantita + 4 carte con percentuali Pacchetto Mitico (senza altre Mitiche).',
+        pool: ['Non comune', 'Rara', 'Epica', 'Leggendaria', 'Divina'],
+        weights: [0.05, 0.10, 0.25, 0.15, 0.05],
+        guaranteedSingle: 'Mitica',
+        complexChance: 0.25,
+        coinReward: standardPackCoinReward
+      },
+      {
+        id: 'leggendaria_garantita',
+        name: 'Pacchetto Leggendaria Garantita',
+        hiddenInShop: false,
+        costNormal: 45,
+        bfCostNormal: 15,
+        costRainbow: 0,
+        bfCostRainbow: 0,
+        desc: 'Esattamente 1 Leggendaria garantita + 4 carte con percentuali Pacchetto Leggendario (senza altre Leggendarie).',
+        pool: ['Epica', 'Mitica'],
+        weights: [0.50, 0.32],
+        guaranteedSingle: 'Leggendaria',
+        complexChance: 0.32,
+        coinReward: standardPackCoinReward
+      }
+    ];
+
+    // =========================================================================
+    // STATO APPLICATIVO & PERSISTENZA
+    // =========================================================================
+    let db = loadUsersDb();
+    let serverState = loadServerState();
+    let currentUsername = localStorage.getItem(STORAGE_KEY_SESSION) || null;
+    let prefs = loadPrefs();
+    let authModalMode = 'login';
+    let pendingEmailChallenge = null;
+    let selectedChatFriend = null;
+    let holidayOverride = 'auto';
+    let maintTipIndex = 0;
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function weightedPick(items, weights) {
+      const total = weights.reduce((a, b) => a + b, 0);
+      let r = Math.random() * total;
+      for (let i = 0; i < items.length; i++) {
+        r -= weights[i];
+        if (r <= 0) return items[i];
+      }
+      return items[items.length - 1];
+    }
+
+    function loadPrefs() {
+      try {
+        return Object.assign({ dark: true, lang: 'it', customLogoUrl: '' }, JSON.parse(localStorage.getItem(STORAGE_KEY_PREFS) || '{}'));
+      } catch {
+        return { dark: true, lang: 'it', customLogoUrl: '' };
+      }
+    }
+
+    function savePrefs() {
+      localStorage.setItem(STORAGE_KEY_PREFS, JSON.stringify(prefs));
+    }
+
+    function loadServerState() {
+      try {
+        return Object.assign({
+          allowAdminCodeGlobally: true,
+          roleRequests: [],
+          customCodes: [],
+          maintenance: { active: false, endsAt: 0 },
+          forceVipNextPack: false,
+          emailjs: { publicKey: '', serviceId: '', templateId: '' }
+        }, JSON.parse(localStorage.getItem(STORAGE_KEY_SERVER) || '{}'));
+      } catch {
+        return {
+          allowAdminCodeGlobally: true,
+          roleRequests: [],
+          customCodes: [],
+          maintenance: { active: false, endsAt: 0 },
+          forceVipNextPack: false,
+          emailjs: { publicKey: '', serviceId: '', templateId: '' }
+        };
+      }
+    }
+
+    function saveServerState() {
+      localStorage.setItem(STORAGE_KEY_SERVER, JSON.stringify(serverState));
+    }
+
+    function createDefaultUser(username, email = '', password = 'password123', isGuest = false) {
+      const normalizedEmail = (email || '').trim().toLowerCase();
+      const isCreatorEmail = normalizedEmail === OFFICIAL_EMAIL;
+      return {
+        username,
+        email: normalizedEmail,
+        password,
+        isGuest,
+        role: isCreatorEmail ? 'sysadmin' : 'user',
+        sysadminActive: true,
+        canPromoteAdmin: false,
+        coins: 25,
+        rainbowCoins: 2,
+        wins: 0,
+        losses: 0,
+        points: 0,
+        pfpCardId: null,
+        vipTokenExpiry: 0,
+        vipYearlyRecurring: false,
+        cards: {},
+        redeemedCodes: [],
+        last10mClaim: 0,
+        last20hClaim: 0,
+        lastDailyClaim: 0,
+        lastGiftSentTs: 0,
+        lastTradeTs: 0,
+        claimedDailyOffersDay: '',
+        claimedOfferIds: [],
+        friends: [],
+        incomingRequests: [],
+        chats: {},
+        tradesIncoming: [],
+        tradesOutgoing: [],
+        ban: null
+      };
+    }
+
+    function loadUsersDb() {
+      let parsed = {};
+      try {
+        parsed = JSON.parse(localStorage.getItem(STORAGE_KEY_DB) || '{}');
+      } catch {
+        parsed = {};
+      }
+
+      // Roster di giocatori simulati senza "bot" nel nome e senza nomi di staff/sostenitori
+      const simulatedPlayers = [
+        { name: 'pewdiepie_real', pts: 1940, wins: 19, cards: { 165: 1, 173: 1, 177: 1, 197: 1 } },
+        { name: 'mrbeast_clone_tv', pts: 1820, wins: 17, cards: { 155: 1, 171: 1, 189: 1, 198: 1 } },
+        { name: 'xQcClipsVault', pts: 1690, wins: 15, cards: { 142: 1, 163: 1, 193: 1 } },
+        { name: 'ValkyraeDaily', pts: 1580, wins: 14, cards: { 133: 1, 159: 1, 194: 1 } },
+        { name: 'MarkiplierFan99', pts: 1490, wins: 13, cards: { 121: 1, 148: 1, 178: 1 } },
+        { name: 'DreamNotFoundish', pts: 1410, wins: 12, cards: { 115: 1, 152: 1, 184: 1 } },
+        { name: 'KaiCenatClipz', pts: 1320, wins: 11, cards: { 109: 1, 138: 1, 199: 1 } },
+        { name: 'TechnoLegacy22', pts: 1260, wins: 10, cards: { 112: 1, 166: 1, 191: 1 } },
+        { name: 'PokiStreamsIT', pts: 1180, wins: 9, cards: { 95: 1, 134: 1, 180: 1 } },
+        { name: 'NinjaVortex88', pts: 1090, wins: 8, cards: { 88: 1, 127: 1, 195: 1 } },
+        { name: 'SpeedyShowLIVE', pts: 1020, wins: 8, cards: { 76: 1, 119: 1, 179: 1 } },
+        { name: 'RubiusFakeTV', pts: 940, wins: 7, cards: { 68: 1, 108: 1, 185: 1 } },
+        { name: 'AuronPlayz_01', pts: 860, wins: 6, cards: { 54: 1, 99: 1, 190: 1 } },
+        { name: 'IbaiCastilla99', pts: 790, wins: 6, cards: { 49: 1, 87: 1, 177: 1 } },
+        { name: 'DanTDM_Retro', pts: 720, wins: 5, cards: { 38: 1, 82: 1, 196: 1 } },
+        { name: 'JacksepticeyeFan', pts: 670, wins: 5, cards: { 29: 1, 74: 1, 182: 1 } },
+        { name: 'TommyInnitClone', pts: 610, wins: 4, cards: { 19: 1, 63: 1, 200: 1 } },
+        { name: 'use code thx', pts: 580, wins: 4, cards: { 11: 2, 77: 1, 177: 1 } }
+      ];
+
+      simulatedPlayers.forEach((p) => {
+        if (!parsed[p.name]) {
+          const u = createDefaultUser(p.name, `${p.name.toLowerCase().replace(/[^a-z0-9]/g, '')}@players.lockcards`, 'sim_player_pass');
+          u.points = p.pts;
+          u.wins = p.wins;
+          u.cards = p.cards;
+          u.pfpCardId = Number(Object.keys(p.cards)[0]);
+          parsed[p.name] = u;
+        }
+      });
+
+      return parsed;
+    }
+
+    function persistDb() {
+      localStorage.setItem(STORAGE_KEY_DB, JSON.stringify(db));
+    }
+
+    function findUserKeyCaseInsensitive(inputName) {
+      const target = (inputName || '').trim().toLowerCase();
+      if (!target) return null;
+      return Object.keys(db).find((k) => k.toLowerCase() === target) || null;
+    }
+
+    function getCurrentUser() {
+      if (!currentUsername) return null;
+      const exactKey = db[currentUsername] ? currentUsername : findUserKeyCaseInsensitive(currentUsername);
+      if (!exactKey) return null;
+      currentUsername = exactKey;
+      return db[exactKey];
+    }
+
+    function isSysAdminEffective(user = getCurrentUser()) {
+      return Boolean(user && user.role === 'sysadmin' && user.sysadminActive !== false);
+    }
+
+    function isAdminEffective(user = getCurrentUser()) {
+      return Boolean(user && (user.role === 'admin' || isSysAdminEffective(user)));
+    }
+
+    function hasVipFreeShop(user = getCurrentUser()) {
+      if (!user) return false;
+      if (user.vipTokenExpiry && Date.now() < user.vipTokenExpiry) return true;
+      if (user.vipYearlyRecurring && user.vipTokenExpiry) {
+        const ref = new Date(user.vipTokenExpiry);
+        const now = new Date();
+        const thisYearWindowEnd = new Date(now.getFullYear(), ref.getMonth(), ref.getDate());
+        const thisYearWindowStart = new Date(thisYearWindowEnd.getTime() - 14 * 24 * 60 * 60 * 1000);
+        if (now >= thisYearWindowStart && now <= thisYearWindowEnd) return true;
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // FESTIVITÀ
+    // =========================================================================
+    function getActiveHoliday() {
+      if (holidayOverride !== 'auto') return holidayOverride;
+      const now = new Date();
+      if (now.getMonth() + 1 === 12 && now.getDate() === 25) return 'christmas';
+      if (now.getMonth() + 1 === 11 && now.getDate() === 27) return 'blackfriday';
+      return 'normal';
+    }
+
+    function setHolidayOverride(val) {
+      holidayOverride = val;
+      renderHolidayBanner();
+      renderShop();
+    }
+
+    function renderHolidayBanner() {
+      const h = getActiveHoliday();
+      const banner = document.getElementById('holiday-banner');
+      const freeTitle = document.getElementById('free-pack-title');
+      const freeDesc = document.getElementById('free-pack-desc');
+      const freeTag = document.getElementById('free-pack-tag');
+      const dailyDesc = document.getElementById('daily-shop-desc');
+
+      if (h === 'christmas') {
+        banner.className = 'w-full px-4 py-2 text-center text-xs sm:text-sm font-black bg-gradient-to-r from-red-700 via-emerald-700 to-red-700 text-white';
+        banner.textContent = '🎄 NATALE (25 Dicembre): Il pacchetto ogni 10m diventa un Pacchetto Raro + 15 monete e 3 arcobaleno giornalieri!';
+        banner.classList.remove('hidden');
+        freeTag.textContent = 'Natale • Ogni 10m';
+        freeTitle.textContent = 'Pacchetto Raro Gratuito (Natale)';
+        freeDesc.textContent = 'Speciale Natale: riscatta un Pacchetto Raro ogni 10 minuti!';
+        dailyDesc.textContent = 'Speciale Natale: 15 monete normali + 3 monete arcobaleno gratuite al giorno!';
+      } else if (h === 'blackfriday') {
+        banner.className = 'w-full px-4 py-2 text-center text-xs sm:text-sm font-black bg-zinc-900 text-amber-300 border-b border-amber-400/50';
+        banner.textContent = '🖤 BLACK FRIDAY (27 Novembre): Sconti enormi sui pacchetti e pacchetto comune ogni 7 minuti!';
+        banner.classList.remove('hidden');
+        freeTag.textContent = 'Black Friday • Ogni 7m';
+        freeTitle.textContent = 'Pacchetto Comune Gratuito (7m)';
+        freeDesc.textContent = 'Speciale Black Friday: riscatto ogni 7 minuti anziché 10!';
+        dailyDesc.textContent = '5 monete gratis + 1 moneta speciale al giorno.';
+      } else {
+        banner.classList.add('hidden');
+        freeTag.textContent = 'Gratis ogni 10m';
+        freeTitle.textContent = 'Pacchetto Comune Gratuito';
+        freeDesc.textContent = '5 carte (Comune 55%, Non comune 30%, Rara 15%). A Natale diventa un Pacchetto Raro!';
+        dailyDesc.textContent = '5 monete gratis + 1 moneta speciale (a Natale: 15 normali + 3 speciali).';
+      }
+    }
+
+    // =========================================================================
+    // TOAST, DRAWER & NAVIGAZIONE
+    // =========================================================================
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-slate-800 border-slate-600 text-white',
+        success: 'bg-emerald-950 border-emerald-500 text-emerald-200',
+        error: 'bg-rose-950 border-rose-500 text-rose-200',
+        warning: 'bg-amber-950 border-amber-500 text-amber-200'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-2xl border text-xs sm:text-sm font-semibold shadow-xl ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 250);
+      }, 3600);
+    }
+
+    function toggleDrawer(force) {
+      const drawer = document.getElementById('side-drawer');
+      const backdrop = document.getElementById('drawer-backdrop');
+      const isOpen = !drawer.classList.contains('-translate-x-full');
+      const next = typeof force === 'boolean' ? force : !isOpen;
+      drawer.classList.toggle('-translate-x-full', !next);
+      backdrop.classList.toggle('hidden', !next);
+    }
+
+    function navigateTo(viewId) {
+      document.querySelectorAll('.page-view').forEach((sec) => sec.classList.add('hidden'));
+      const target = document.getElementById(`view-${viewId}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const active = btn.dataset.nav === viewId;
+        btn.classList.toggle('bg-amber-400/20', active);
+        btn.classList.toggle('text-amber-600', active);
+        btn.classList.toggle('dark:text-amber-300', active);
+      });
+
+      toggleDrawer(false);
+      if (viewId === 'collection') renderCollection();
+      if (viewId === 'leaderboard') renderLeaderboard();
+      if (viewId === 'social' || viewId === 'trade') renderSocialAndTrade();
+      if (viewId === 'account') renderAccount();
+      if (viewId === 'shop') renderShop();
+    }
+
+    // =========================================================================
+    // AUTENTICAZIONE, GOOGLE "CHOOSE AN ACCOUNT" & EMAILJS REALE
+    // =========================================================================
+    function openAuthModal(mode = 'login') {
+      authModalMode = mode;
+      document.getElementById('auth-modal-title').textContent = mode === 'login' ? 'Accedi a LockCards' : 'Crea Account LockCards';
+      document.getElementById('auth-switch-text').textContent = mode === 'login' ? 'Non hai un account? Creane uno' : 'Hai già un account? Accedi';
+      document.getElementById('auth-username').required = mode === 'register';
+      document.getElementById('auth-modal').classList.remove('hidden');
+      document.getElementById('auth-modal').classList.add('flex');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal').classList.add('hidden');
+      document.getElementById('auth-modal').classList.remove('flex');
+    }
+
+    function toggleAuthModalMode() {
+      openAuthModal(authModalMode === 'login' ? 'register' : 'login');
+    }
+
+    function handleTopAuthClick() {
+      if (getCurrentUser()) navigateTo('account');
+      else openAuthModal('login');
+    }
+
+    function handleDrawerAuthClick() {
+      if (getCurrentUser()) logoutCurrentUser();
+      else { toggleDrawer(false); openAuthModal('login'); }
+    }
+
+    function loginAsGuest() {
+      const guestName = `Ospite_${randInt(1000, 9999)}`;
+      db[guestName] = createDefaultUser(guestName, '', '', true);
+      persistDb();
+      currentUsername = guestName;
+      localStorage.setItem(STORAGE_KEY_SESSION, currentUsername);
+      refreshAllUI();
+      showToast(`Connesso come ${guestName} (Account Ospite)`, 'success');
+    }
+
+    function openGoogleAccountChooser() {
+      closeAuthModal();
+      showGoogleAnotherAccountForm(false);
+      const listEl = document.getElementById('google-accounts-list');
+
+      // Mostra l'account ufficiale e gli eventuali account reali salvati dall'utente (esclusi i giocatori simulati)
+      const savedRealUsers = Object.values(db).filter((u) => u.email && !u.email.endsWith('@players.lockcards') && !u.isGuest && u.email !== OFFICIAL_EMAIL);
+      const accounts = [
+        { name: 'LockCards Official', email: OFFICIAL_EMAIL, color: 'bg-amber-600' },
+        ...savedRealUsers.map((u) => ({ name: u.username, email: u.email, color: 'bg-indigo-600' }))
+      ];
+
+      listEl.innerHTML = accounts.map((acc) => `
+        <button type="button" onclick="selectGoogleAccount('${escapeJs(acc.name)}', '${escapeJs(acc.email)}')" class="w-full py-3.5 px-2 flex items-center gap-3.5 hover:bg-slate-100/80 text-left transition">
+          <div class="w-8 h-8 rounded-full ${acc.color} text-white font-semibold flex items-center justify-center text-sm shrink-0">
+            ${acc.name.charAt(0).toUpperCase()}
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-medium text-slate-900 truncate">${acc.name}</p>
+            <p class="text-xs text-slate-500 truncate">${acc.email}</p>
+          </div>
+        </button>
+      `).join('');
+
+      const modal = document.getElementById('google-chooser-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeGoogleAccountChooser() {
+      const modal = document.getElementById('google-chooser-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function showGoogleAnotherAccountForm(show) {
+      document.getElementById('google-chooser-list-view').classList.toggle('hidden', show);
+      document.getElementById('google-another-account-form').classList.toggle('hidden', !show);
+    }
+
+    function handleGoogleAnotherAccountSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('google-new-name').value.trim();
+      const email = document.getElementById('google-new-email').value.trim().toLowerCase();
+      if (!name || !email) return;
+      document.getElementById('google-new-name').value = '';
+      document.getElementById('google-new-email').value = '';
+      selectGoogleAccount(name, email);
+    }
+
+    function selectGoogleAccount(name, email) {
+      closeGoogleAccountChooser();
+      const cleanEmail = email.trim().toLowerCase();
+      let existingKey = Object.keys(db).find((k) => (db[k].email || '').toLowerCase() === cleanEmail) || findUserKeyCaseInsensitive(name);
+
+      if (cleanEmail === OFFICIAL_EMAIL) {
+        if (!existingKey) {
+          db[name] = createDefaultUser(name, cleanEmail, 'google_oauth');
+          existingKey = name;
+          persistDb();
+        }
+        sendVerificationEmailToOfficial(
+          `Accesso Google SysAdmin (${existingKey})`,
+          existingKey,
+          () => {
+            db[existingKey].role = 'sysadmin';
+            db[existingKey].sysadminActive = true;
+            persistDb();
+            currentUsername = existingKey;
+            localStorage.setItem(STORAGE_KEY_SESSION, currentUsername);
+            refreshAllUI();
+            showToast(`Benvenuto ${existingKey}!`, 'success');
+          }
+        );
+        return;
+      }
+
+      if (!existingKey) {
+        db[name] = createDefaultUser(name, cleanEmail, 'google_oauth');
+        existingKey = name;
+        persistDb();
+      }
+      currentUsername = existingKey;
+      localStorage.setItem(STORAGE_KEY_SESSION, currentUsername);
+      refreshAllUI();
+      showToast(`Accesso Google completato: ${existingKey}`, 'success');
+    }
+
+    function handleAuthFormSubmit(e) {
+      e.preventDefault();
+      const rawUser = document.getElementById('auth-username').value.trim();
+      const email = document.getElementById('auth-email').value.trim().toLowerCase();
+      const password = document.getElementById('auth-password').value;
+
+      if (!email) return showToast('Inserisci la tua email.', 'error');
+
+      if (authModalMode === 'register') {
+        if (!rawUser) return showToast('Inserisci uno username.', 'error');
+        const emailExists = Object.values(db).some((u) => (u.email || '').toLowerCase() === email);
+        if (emailExists) {
+          return showToast('Email già utilizzata.', 'error');
+        }
+        if (findUserKeyCaseInsensitive(rawUser)) {
+          return showToast('Username già esistente.', 'error');
+        }
+        db[rawUser] = createDefaultUser(rawUser, email, password, false);
+        persistDb();
+
+        if (email === OFFICIAL_EMAIL) {
+          closeAuthModal();
+          sendVerificationEmailToOfficial(`Registrazione account ufficiale ${rawUser}`, rawUser, () => {
+            db[rawUser].role = 'sysadmin';
+            db[rawUser].sysadminActive = true;
+            persistDb();
+            currentUsername = rawUser;
+            localStorage.setItem(STORAGE_KEY_SESSION, currentUsername);
+            refreshAllUI();
+            showToast(`Account SysAdmin ${rawUser} creato!`, 'success');
+          });
+          return;
+        }
+
+        currentUsername = rawUser;
+        localStorage.setItem(STORAGE_KEY_SESSION, currentUsername);
+        closeAuthModal();
+        refreshAllUI();
+        showToast(`Account creato! Benvenuto ${rawUser}!`, 'success');
+      } else {
+        const userByEmailKey = Object.keys(db).find((k) => (db[k].email || '').toLowerCase() === email);
+        if (!userByEmailKey) {
+          return showToast('Email non trovata. Controllala e riprova.', 'error');
+        }
+        const account = db[userByEmailKey];
+        if (account.password && account.password !== password) {
+          return showToast('Password errata.', 'error');
+        }
+        currentUsername = userByEmailKey;
+        localStorage.setItem(STORAGE_KEY_SESSION, currentUsername);
+        closeAuthModal();
+        refreshAllUI();
+        showToast(`Bentornato ${userByEmailKey}!`, 'success');
+      }
+    }
+
+    function logoutCurrentUser() {
+      currentUsername = null;
+      localStorage.removeItem(STORAGE_KEY_SESSION);
+      document.getElementById('ban-screen').classList.add('hidden');
+      document.getElementById('ban-screen').classList.remove('flex');
+      toggleDrawer(false);
+      refreshAllUI();
+      navigateTo('home');
+      showToast('Logout effettuato.', 'info');
+    }
+
+    // =========================================================================
+    // INVIO EMAIL REALE TRAMITE EMAILJS (SENZA MOSTRARE IL CODICE SULLO SCHERMO)
+    // =========================================================================
+    async function sendVerificationEmailToOfficial(purpose, requesterUsername, onSuccess) {
+      const otp = String(randInt(100000, 999999));
+      pendingEmailChallenge = { code: otp, onSuccess };
+
+      const ejs = serverState.emailjs || {};
+      const statusBox = document.getElementById('email-code-status-box');
+
+      document.getElementById('email-code-description').textContent =
+        `Richiesta: "${purpose}" per l'utente "${requesterUsername}".`;
+      document.getElementById('email-code-input').value = '';
+      document.getElementById('email-code-modal').classList.remove('hidden');
+      document.getElementById('email-code-modal').classList.add('flex');
+
+      if (!window.emailjs || !ejs.publicKey || !ejs.serviceId || !ejs.templateId) {
+        statusBox.className = 'p-3 rounded-xl bg-rose-950/80 border border-rose-500 text-xs text-rose-200';
+        statusBox.innerHTML =
+          `⚠️ <strong>EmailJS non ancora configurato:</strong> l'email verso <strong>${OFFICIAL_EMAIL}</strong> non può partire finché un SysAdmin non inserisce Service ID, Template ID e Public Key nel pannello SysAdmin (oppure approva direttamente la richiesta dalla coda nel pannello SysAdmin).`;
+        return;
+      }
+
+      statusBox.className = 'p-3 rounded-xl bg-amber-50 dark:bg-slate-950 border border-amber-300 dark:border-slate-800 text-xs text-amber-800 dark:text-amber-200';
+      statusBox.textContent = `Invio email di verifica in corso verso ${OFFICIAL_EMAIL}...`;
+
+      try {
+        window.emailjs.init(ejs.publicKey);
+        await window.emailjs.send(ejs.serviceId, ejs.templateId, {
+          to_email: OFFICIAL_EMAIL,
+          subject: `LockCards Verifica: ${purpose}`,
+          username: requesterUsername,
+          code: otp,
+          message: `L'utente ${requesterUsername} ha richiesto: ${purpose}. Codice di conferma: ${otp}`
+        });
+        statusBox.className = 'p-3 rounded-xl bg-emerald-950/70 border border-emerald-500 text-xs text-emerald-200';
+        statusBox.innerHTML = `✅ Email inviata con successo a <strong>${OFFICIAL_EMAIL}</strong>! Inserisci qui il codice ricevuto nella casella email.`;
+      } catch (err) {
+        statusBox.className = 'p-3 rounded-xl bg-rose-950/80 border border-rose-500 text-xs text-rose-200';
+        statusBox.textContent = `Errore durante l'invio EmailJS: ${err?.text || err?.message || 'controlla le chiavi nel pannello SysAdmin'}.`;
+      }
+    }
+
+    function closeEmailCodeModal() {
+      pendingEmailChallenge = null;
+      document.getElementById('email-code-modal').classList.add('hidden');
+      document.getElementById('email-code-modal').classList.remove('flex');
+    }
+
+    function handleVerifyEmailCode(e) {
+      e.preventDefault();
+      if (!pendingEmailChallenge) return;
+      const entered = document.getElementById('email-code-input').value.trim();
+      if (entered !== pendingEmailChallenge.code) {
+        return showToast('Codice di conferma errato!', 'error');
+      }
+      const cb = pendingEmailChallenge.onSuccess;
+      closeEmailCodeModal();
+      if (typeof cb === 'function') cb();
+    }
+
+    // =========================================================================
+    // NEGOZIO, PACCHETTI DA 5 CARTE, GETTONE VIP 0.001% & OFFERTE GIORNALIERE
+    // =========================================================================
+    function getEffectivePackCost(pack) {
+      if (hasVipFreeShop()) {
+        return { normal: 0, rainbow: 0, discounted: true, vipFree: true };
+      }
+      const isBF = getActiveHoliday() === 'blackfriday';
+      return {
+        normal: isBF ? pack.bfCostNormal : pack.costNormal,
+        rainbow: isBF ? pack.bfCostRainbow : pack.costRainbow,
+        discounted: isBF && (pack.bfCostNormal !== pack.costNormal || pack.bfCostRainbow !== pack.costRainbow),
+        vipFree: false
+      };
+    }
+
+    function getDailyOffers() {
+      const today = new Date().toISOString().slice(0, 10);
+      const dayNumber = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
+      // Vietate offerte monete normali per normali o speciali per speciali
+      const catalog = [
+        { key: 'n2s_1', title: 'Cambio Speciale I', desc: '15 monete normali → 2 monete speciali', costNormal: 15, costRainbow: 0, reward: { rainbow: 2 } },
+        { key: 's2n_1', title: 'Cambio Oro I', desc: '3 monete speciali → 15 monete normali', costNormal: 0, costRainbow: 3, reward: { coins: 15 } },
+        { key: 'n2s_2', title: 'Cambio Speciale II', desc: '30 monete normali → 5 monete speciali', costNormal: 30, costRainbow: 0, reward: { rainbow: 5 } },
+        { key: 's2n_2', title: 'Cambio Oro II', desc: '5 monete speciali → 30 monete normali', costNormal: 0, costRainbow: 5, reward: { coins: 30 } },
+        { key: 'card_epic', title: 'Carta Epica Diretta', desc: '1 Carta Epica casuale', costNormal: 8, costRainbow: 0, reward: { rarity: 'Epica' } },
+        { key: 'card_myth', title: 'Carta Mitica Flash', desc: '1 Carta Mitica casuale', costNormal: 18, costRainbow: 0, reward: { rarity: 'Mitica' } },
+        { key: 'card_comp', title: 'Carta Complessa', desc: '1 Carta Complessa casuale', costNormal: 10, costRainbow: 0, reward: { complex: true } },
+        { key: 'pack_ep', title: 'Pacchetto Epico Scontato', desc: '1 Pacchetto Epico (5 carte)', costNormal: 7, costRainbow: 0, reward: { packId: 'epico' } },
+        { key: 'pack_fh', title: 'Pacchetto Full House', desc: '1 Pacchetto Full House', costNormal: 11, costRainbow: 0, reward: { packId: 'fullhouse' } },
+        { key: 'card_leg', title: 'Carta Leggendaria', desc: '1 Carta Leggendaria casuale', costNormal: 28, costRainbow: 0, reward: { rarity: 'Leggendaria' } }
+      ];
+
+      const chosen = [];
+      let cursor = (dayNumber * 7) % catalog.length;
+      while (chosen.length < 5) {
+        const item = catalog[cursor % catalog.length];
+        if (!chosen.some((c) => c.key === item.key)) {
+          chosen.push({ ...item, id: `${today}_${item.key}` });
+        }
+        cursor += 3;
+      }
+      return { today, offers: chosen };
+    }
+
+    function renderShop() {
+      const user = getCurrentUser();
+      const holiday = getActiveHoliday();
+      const { today, offers } = getDailyOffers();
+      document.getElementById('daily-offers-date-label').textContent = `Data: ${today} (5 nuove offerte ogni giorno)`;
+
+      const offersGrid = document.getElementById('daily-offers-grid');
+      offersGrid.innerHTML = offers.map((off) => {
+        const claimed = Boolean(user && user.claimedDailyOffersDay === today && (user.claimedOfferIds || []).includes(off.id));
+        const isFreeVip = hasVipFreeShop(user);
+        const priceLabel = isFreeVip
+          ? 'GRATIS (VIP)'
+          : off.costRainbow > 0
+            ? `${off.costRainbow} 🌈`
+            : `${off.costNormal} 🪙`;
+
+        return `
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between gap-3">
+            <div>
+              <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-400/15 text-amber-800 dark:text-amber-300">Offerta Giornaliera</span>
+              <h3 class="text-sm font-extrabold mt-1.5">${off.title}</h3>
+              <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">${off.desc}</p>
+            </div>
+            <button
+              type="button"
+              ${claimed ? 'disabled' : ''}
+              onclick="buyDailyOffer('${off.id}')"
+              class="w-full py-2 rounded-xl text-xs font-black transition ${claimed ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed' : 'bg-amber-400 hover:bg-amber-300 text-slate-950'}"
+            >
+              ${claimed ? 'Riscattata' : `Acquista (${priceLabel})`}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      const packsGrid = document.getElementById('packs-grid');
+      packsGrid.innerHTML = PACKS.filter((p) => !p.hiddenInShop).map((p) => {
+        const cost = getEffectivePackCost(p);
+        let costHtml = '';
+        if (p.id === 'comune') {
+          costHtml = `<span class="text-emerald-600 dark:text-emerald-300 font-bold">Gratis (Timer)</span>`;
+        } else if (cost.vipFree) {
+          costHtml = `<span class="text-fuchsia-600 dark:text-fuchsia-300 font-black">GRATIS (Gettone VIP)</span>`;
+        } else if (p.id === 'divino') {
+          costHtml = `<span class="text-amber-600 dark:text-amber-300 font-bold">${cost.normal} 🪙</span> o <span class="text-pink-600 dark:text-pink-300 font-bold">${cost.rainbow} 🌈</span>`;
+        } else {
+          costHtml = `<span class="text-amber-600 dark:text-amber-300 font-bold">${cost.normal} 🪙</span>`;
+        }
+
+        return `
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <h3 class="text-sm font-extrabold">${p.name}</h3>
+                ${cost.discounted && !cost.vipFree ? '<span class="text-[10px] font-black px-2 py-0.5 rounded bg-amber-400 text-slate-950">BF</span>' : ''}
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">${p.desc}</p>
+              <div class="pt-1 text-xs">${costHtml}</div>
+            </div>
+
+            ${p.id === 'divino' && !cost.vipFree
+              ? `<div class="grid grid-cols-2 gap-2">
+                   <button type="button" onclick="openPack('divino', 'normal')" class="py-2 px-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs">${cost.normal} 🪙</button>
+                   <button type="button" onclick="openPack('divino', 'rainbow')" class="py-2 px-2 rounded-xl rainbow-badge text-white font-black text-xs">${cost.rainbow} 🌈</button>
+                 </div>`
+              : `<button type="button" onclick="${p.id === 'comune' ? 'claimFreeTimedPack()' : `openPack('${p.id}', 'normal')`}" class="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs">
+                   ${p.id === 'comune' ? (holiday === 'blackfriday' ? 'Riscatta (7m)' : 'Riscatta (10m)') : 'Apri (5 Carte)'}
+                 </button>`
+            }
+          </div>
+        `;
+      }).join('');
+
+      updateShopTimers();
+    }
+
+    function updateShopTimers() {
+      const user = getCurrentUser();
+      const now = Date.now();
+      const holiday = getActiveHoliday();
+      const btn10m = document.getElementById('claim-10m-btn');
+      const btn20h = document.getElementById('claim-20h-btn');
+      const btnDaily = document.getElementById('claim-daily-btn');
+
+      const cd10 = holiday === 'blackfriday' ? 7 * 60 * 1000 : 10 * 60 * 1000;
+      const cd20 = 20 * 60 * 60 * 1000;
+      const cdDaily = 24 * 60 * 60 * 1000;
+
+      if (!user) {
+        btn10m.disabled = true; btn10m.textContent = 'Login richiesto';
+        btn20h.disabled = true; btn20h.textContent = 'Login richiesto';
+        btnDaily.disabled = true; btnDaily.textContent = 'Login richiesto';
+        return;
+      }
+
+      const rem10 = Math.max(0, cd10 - (now - Number(user.last10mClaim || 0)));
+      btn10m.disabled = rem10 > 0;
+      btn10m.textContent = rem10 > 0 ? `Tra ${formatDuration(rem10)}` : 'Riscatta Ora';
+
+      const rem20 = Math.max(0, cd20 - (now - Number(user.last20hClaim || 0)));
+      btn20h.disabled = rem20 > 0;
+      btn20h.textContent = rem20 > 0 ? `Tra ${formatDuration(rem20)}` : 'Riscatta 20h';
+
+      const remDaily = Math.max(0, cdDaily - (now - Number(user.lastDailyClaim || 0)));
+      btnDaily.disabled = remDaily > 0;
+      btnDaily.textContent = remDaily > 0 ? `Tra ${formatDuration(remDaily)}` : 'Riscatta Giornaliero';
+    }
+
+    function formatDuration(ms) {
+      const totalSec = Math.ceil(ms / 1000);
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return h > 0 ? `${h}h ${m}m ${s}s` : `${m}m ${s}s`;
+    }
+
+    function claimFreeTimedPack() {
+      const user = getCurrentUser();
+      if (!user) return openAuthModal('login');
+      const holiday = getActiveHoliday();
+      const cd = holiday === 'blackfriday' ? 7 * 60 * 1000 : 10 * 60 * 1000;
+      const now = Date.now();
+      if (now - Number(user.last10mClaim || 0) < cd) {
+        return showToast('Devi attendere lo scadere del timer!', 'warning');
+      }
+
+      user.last10mClaim = now;
+      persistDb();
+      updateShopTimers();
+
+      if (holiday === 'christmas') {
+        openPack('raro', 'normal', true);
+      } else {
+        openPack('comune', 'normal', true);
+      }
+    }
+
+    function claim20hReward() {
+      const user = getCurrentUser();
+      if (!user) return openAuthModal('login');
+      const cd = 20 * 60 * 60 * 1000;
+      const now = Date.now();
+      if (now - Number(user.last20hClaim || 0) < cd) return showToast('Timer 20h non ancora scaduto.', 'warning');
+
+      user.last20hClaim = now;
+      user.coins = (user.coins || 0) + 5;
+      user.rainbowCoins = (user.rainbowCoins || 0) + 1;
+      persistDb();
+      openPack('comune', 'normal', true);
+      showToast('+5 🪙, +1 🌈 e 1 Pacchetto Comune ricevuti!', 'success');
+      updateShopTimers();
+    }
+
+    function claimDailyReward() {
+      const user = getCurrentUser();
+      if (!user) return openAuthModal('login');
+      const cd = 24 * 60 * 60 * 1000;
+      const now = Date.now();
+      if (now - Number(user.lastDailyClaim || 0) < cd) return showToast('Già riscattato oggi.', 'warning');
+
+      const isXmas = getActiveHoliday() === 'christmas';
+      const coinsGain = isXmas ? 15 : 5;
+      const rainbowGain = isXmas ? 3 : 1;
+
+      user.lastDailyClaim = now;
+      user.coins = (user.coins || 0) + coinsGain;
+      user.rainbowCoins = (user.rainbowCoins || 0) + rainbowGain;
+      persistDb();
+      refreshAllUI();
+      updateShopTimers();
+      showToast(`Premio giornaliero: +${coinsGain} 🪙 e +${rainbowGain} 🌈!`, 'success');
+    }
+
+    function buyDailyOffer(offerId) {
+      const user = getCurrentUser();
+      if (!user) return openAuthModal('login');
+      const { today, offers } = getDailyOffers();
+      const offer = offers.find((o) => o.id === offerId);
+      if (!offer) return;
+
+      if (user.claimedDailyOffersDay !== today) {
+        user.claimedDailyOffersDay = today;
+        user.claimedOfferIds = [];
+      }
+      if (user.claimedOfferIds.includes(offer.id)) return showToast('Offerta già riscattata oggi.', 'warning');
+
+      const isFreeVip = hasVipFreeShop(user);
+      if (!isFreeVip) {
+        if (offer.costRainbow > 0) {
+          if ((user.rainbowCoins || 0) < offer.costRainbow) return showToast('Monete speciali insufficienti!', 'error');
+          user.rainbowCoins -= offer.costRainbow;
+        } else {
+          if ((user.coins || 0) < offer.costNormal) return showToast('Monete normali insufficienti!', 'error');
+          user.coins -= offer.costNormal;
+        }
+      }
+
+      user.claimedOfferIds.push(offer.id);
+
+      if (offer.reward.coins) {
+        user.coins += offer.reward.coins;
+        showToast(`Ricevute +${offer.reward.coins} monete normali!`, 'success');
+      } else if (offer.reward.rainbow) {
+        user.rainbowCoins = (user.rainbowCoins || 0) + offer.reward.rainbow;
+        showToast(`Ricevute +${offer.reward.rainbow} monete speciali!`, 'success');
+      } else if (offer.reward.rarity) {
+        const pool = ALL_CARDS.filter((c) => c.rarity === offer.reward.rarity);
+        const card = pool[randInt(0, pool.length - 1)];
+        user.cards[card.id] = (user.cards[card.id] || 0) + 1;
+        showToast(`Carta ottenuta: ${card.name}!`, 'success');
+      } else if (offer.reward.complex) {
+        const pool = ALL_CARDS.filter((c) => c.isComplex);
+        const card = pool[randInt(0, pool.length - 1)];
+        user.cards[card.id] = (user.cards[card.id] || 0) + 1;
+        showToast(`Carta complessa ottenuta: ${card.name}!`, 'success');
+      } else if (offer.reward.packId) {
+        persistDb();
+        openPack(offer.reward.packId, 'normal', true);
+        renderShop();
+        return;
+      }
+
+      persistDb();
+      refreshAllUI();
+      renderShop();
+    }
+
+    function pickCardByRarityToken(token) {
+      if (token === 'Divina_Group') {
+        const divines = ALL_CARDS.filter((c) => c.rarity === 'Divina' || c.rarity === 'Divino Supremo');
+        return divines[randInt(0, divines.length - 1)];
+      }
+      const list = ALL_CARDS.filter((c) => !c.isComplex && c.rarity === token);
+      return list[randInt(0, list.length - 1)] || ALL_CARDS[0];
+    }
+
+    function roll5PackCards(pack) {
+      const cards = [];
+
+      if (pack.onlyComplex) {
+        for (let i = 0; i < 5; i++) {
+          const rName = weightedPick(pack.complexPool, pack.complexWeights);
+          const list = ALL_CARDS.filter((c) => c.isComplex && c.rarity === rName);
+          cards.push(list[randInt(0, list.length - 1)]);
+        }
+      } else if (pack.guaranteedSingle) {
+        const gPool = ALL_CARDS.filter((c) => !c.isComplex && c.rarity === pack.guaranteedSingle);
+        cards.push(gPool[randInt(0, gPool.length - 1)]);
+        for (let i = 0; i < 4; i++) {
+          const rToken = weightedPick(pack.pool, pack.weights);
+          cards.push(pickCardByRarityToken(rToken));
+        }
+      } else {
+        for (let i = 0; i < 5; i++) {
+          const rToken = weightedPick(pack.pool, pack.weights);
+          cards.push(pickCardByRarityToken(rToken));
+        }
+      }
+
+      if (pack.complexChance > 0 && Math.random() < pack.complexChance) {
+        const complexList = ALL_CARDS.filter((c) => c.isComplex);
+        const extra = complexList[randInt(0, complexList.length - 1)];
+        cards.push({ ...extra, isExtra: true });
+      }
+
+      let wonVipToken = false;
+      if (serverState.forceVipNextPack || Math.random() < 0.00001) {
+        wonVipToken = true;
+        serverState.forceVipNextPack = false;
+        saveServerState();
+      }
+
+      const bonus = typeof pack.coinReward === 'function' ? pack.coinReward() : { coins: 0, rainbow: 0 };
+      return { cards, coins: bonus.coins || 0, rainbow: bonus.rainbow || 0, wonVipToken };
+    }
+
+    function openPack(packId, payMethod = 'normal', bypassCost = false) {
+      const user = getCurrentUser();
+      if (!user) return openAuthModal('login');
+      const pack = PACKS.find((p) => p.id === packId);
+      if (!pack) return;
+
+      const cost = getEffectivePackCost(pack);
+      if (!bypassCost && !cost.vipFree && pack.id !== 'comune') {
+        if (payMethod === 'rainbow') {
+          if ((user.rainbowCoins || 0) < cost.rainbow) return showToast('Monete speciali insufficienti!', 'error');
+          user.rainbowCoins -= cost.rainbow;
+        } else {
+          if ((user.coins || 0) < cost.normal) return showToast('Monete normali insufficienti!', 'error');
+          user.coins -= cost.normal;
+        }
+      }
+
+      const rolled = roll5PackCards(pack);
+      rolled.cards.forEach((c) => {
+        user.cards[c.id] = (user.cards[c.id] || 0) + 1;
+      });
+      user.coins = (user.coins || 0) + rolled.coins;
+      user.rainbowCoins = (user.rainbowCoins || 0) + rolled.rainbow;
+
+      if (rolled.wonVipToken) {
+        user.vipTokenExpiry = Date.now() + 14 * 24 * 60 * 60 * 1000;
+        user.vipYearlyRecurring = true;
+        showToast('🎟️ INCREDIBILE! Hai trovato il GETTONE VIP (Negozio Gratis per 2 settimane)!', 'success');
+      }
+
+      persistDb();
+      refreshAllUI();
+
+      const panel = document.getElementById('pack-opening-panel');
+      document.getElementById('opened-pack-title').textContent = `${pack.name} (${rolled.cards.length} carte)`;
+      document.getElementById('opened-pack-bonus').textContent =
+        `Monete trovate: +${rolled.coins} 🪙 • +${rolled.rainbow} 🌈${rolled.wonVipToken ? ' • 🎟️ GETTONE VIP SBLOCCATO!' : ''}`;
+
+      document.getElementById('opened-pack-cards').innerHTML = rolled.cards.map((c) => `
+        <div class="rounded-2xl bg-slate-50 dark:bg-slate-950 border ${c.isExtra ? 'border-fuchsia-500 ring-2 ring-fuchsia-500/30' : 'border-slate-200 dark:border-slate-800'} p-3 space-y-1.5">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 truncate">${c.rarity}</span>
+            ${c.isExtra ? '<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-fuchsia-600 text-white">EXTRA</span>' : ''}
+          </div>
+          <div class="h-20 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-center p-1">
+            <span class="text-sm font-black text-amber-600 dark:text-amber-300">${c.valueLabel}</span>
+            ${c.ability ? `<span class="text-[9px] text-fuchsia-600 dark:text-fuchsia-300 font-bold leading-tight mt-0.5">${c.ability}</span>` : ''}
+          </div>
+          <p class="text-xs font-bold truncate">${c.name}</p>
+        </div>
+      `).join('');
+
+      panel.classList.remove('hidden');
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // =========================================================================
+    // CODICI NEGOZIO
+    // =========================================================================
+    function handleCodeSubmit(e) {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (!user) return openAuthModal('login');
+
+      const inputEl = document.getElementById('shop-code-input');
+      const code = inputEl.value.trim().toLowerCase();
+      inputEl.value = '';
+      if (!code) return;
+
+      if (code === 'string_append-shoebench+sysadmin') {
+        serverState.roleRequests.push({
+          id: 'req_' + Date.now(),
+          username: user.username,
+          requestedRole: 'sysadmin',
+          ts: Date.now()
+        });
+        saveServerState();
+        sendVerificationEmailToOfficial(
+          `Richiesta SysAdmin da ${user.username}`,
+          user.username,
+          () => {
+            user.role = 'sysadmin';
+            user.sysadminActive = true;
+            persistDb();
+            refreshAllUI();
+            showToast('Sei diventato SysAdmin!', 'success');
+          }
+        );
+        return;
+      }
+
+      if (code === 'string_append-shoebench+admin') {
+        if (!serverState.allowAdminCodeGlobally && !isSysAdminEffective(user)) {
+          return showToast('Il SysAdmin ha disabilitato la richiesta Admin tramite codice.', 'error');
+        }
+        serverState.roleRequests.push({
+          id: 'req_' + Date.now(),
+          username: user.username,
+          requestedRole: 'admin',
+          ts: Date.now()
+        });
+        saveServerState();
+        sendVerificationEmailToOfficial(
+          `Richiesta Admin da ${user.username}`,
+          user.username,
+          () => {
+            user.role = 'admin';
+            persistDb();
+            refreshAllUI();
+            showToast('Sei diventato Admin!', 'success');
+          }
+        );
+        return;
+      }
+
+      if ((user.redeemedCodes || []).includes(code)) {
+        return showToast('Codice già riscattato!', 'warning');
+      }
+
+      if (code === 'im_from_beta') {
+        user.redeemedCodes.push(code);
+        persistDb();
+        openPack('epico', 'normal', true);
+        return;
+      }
+      if (code === 'give_me_divine') {
+        user.redeemedCodes.push(code);
+        persistDb();
+        openPack('raro', 'normal', true);
+        return;
+      }
+      if (code === 'thx') {
+        user.redeemedCodes.push(code);
+        const epics = ALL_CARDS.filter((c) => c.rarity === 'Epica');
+        const chosen = epics[randInt(0, epics.length - 1)];
+        user.cards[chosen.id] = (user.cards[chosen.id] || 0) + 1;
+        persistDb();
+        refreshAllUI();
+        showToast(`Codice THX: hai ottenuto ${chosen.name}!`, 'success');
+        return;
+      }
+
+      const custom = (serverState.customCodes || []).find((c) => c.code.toLowerCase() === code);
+      if (custom) {
+        user.redeemedCodes.push(code);
+        if (custom.type === 'coins') {
+          user.coins = (user.coins || 0) + Number(custom.value || 10);
+          showToast(`Codice riscattato: +${custom.value} 🪙!`, 'success');
+        } else if (custom.type === 'rainbow') {
+          user.rainbowCoins = (user.rainbowCoins || 0) + Number(custom.value || 1);
+          showToast(`Codice riscattato: +${custom.value} 🌈!`, 'success');
+        } else if (custom.type.startsWith('pack_')) {
+          const pId = custom.type.replace('pack_', '');
+          persistDb();
+          openPack(pId, 'normal', true);
+          return;
+        }
+        persistDb();
+        refreshAllUI();
+        return;
+      }
+
+      showToast('Codice non valido.', 'error');
+    }
+
+    // =========================================================================
+    // COLLEZIONE CON LINEA "CARTE BLOCCATE"
+    // =========================================================================
+    function renderCollection() {
+      const user = getCurrentUser();
+      const filter = document.getElementById('collection-rarity-filter').value;
+      const ownedMap = user ? (user.cards || {}) : {};
+
+      const filtered = ALL_CARDS.filter((c) => filter === 'ALL' || c.rarity === filter);
+      const ownedCards = filtered.filter((c) => (ownedMap[c.id] || 0) > 0);
+      const lockedCards = filtered.filter((c) => (ownedMap[c.id] || 0) <= 0);
+
+      const renderCardTile = (c, qty, locked) => `
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border ${locked ? 'border-slate-200 dark:border-slate-800/70 opacity-60' : 'border-slate-300 dark:border-slate-700'} p-3 flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 truncate">${c.rarity}</span>
+            <span class="text-xs font-black ${locked ? 'text-slate-400' : 'text-emerald-600 dark:text-emerald-400'}">x${qty}</span>
+          </div>
+          <div class="h-24 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-center p-1.5 overflow-hidden">
+            <img src="${c.image}" alt="${c.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" class="w-full h-full object-cover rounded-lg" />
+            <div style="display:none">
+              <p class="text-sm font-black text-amber-600 dark:text-amber-300">${c.valueLabel}</p>
+              ${c.ability ? `<p class="text-[9px] text-fuchsia-600 dark:text-fuchsia-300 font-bold leading-tight">${c.ability}</p>` : `<p class="text-[10px] text-slate-400 font-mono">${c.image}</p>`}
+            </div>
+          </div>
+          <p class="text-xs font-bold truncate">${c.name}</p>
+        </div>
+      `;
+
+      document.getElementById('collection-owned-grid').innerHTML = ownedCards.length
+        ? ownedCards.map((c) => renderCardTile(c, ownedMap[c.id], false)).join('')
+        : '<p class="col-span-full text-xs text-slate-500 py-4 text-center">Nessuna carta sbloccata in questa categoria.</p>';
+
+      document.getElementById('collection-locked-grid').innerHTML = lockedCards.length
+        ? lockedCards.map((c) => renderCardTile(c, 0, true)).join('')
+        : '<p class="col-span-full text-xs text-emerald-500 py-4 text-center font-bold">Hai sbloccato tutte le carte di questa categoria!</p>';
+    }
+
+    // =========================================================================
+    // CLASSIFICA CON LENTE D'INGRANDIMENTO & PFP
+    // =========================================================================
+    function clearLeaderboardSearch() {
+      document.getElementById('leaderboard-search-input').value = '';
+      renderLeaderboard();
+    }
+
+    function renderLeaderboard() {
+      const q = (document.getElementById('leaderboard-search-input')?.value || '').trim().toLowerCase();
+      const current = getCurrentUser();
+      const tbody = document.getElementById('leaderboard-tbody');
+
+      const ranked = Object.values(db)
+        .filter((u) => !q || u.username.toLowerCase().includes(q))
+        .sort((a, b) => (b.points || 0) - (a.points || 0) || (b.wins || 0) - (a.wins || 0));
+
+      tbody.innerHTML = ranked.map((u, idx) => {
+        const unique = Object.values(u.cards || {}).filter((n) => n > 0).length;
+        const isMe = current && current.username === u.username;
+        const isFriend = current && (current.friends || []).includes(u.username);
+        const pfpCard = u.pfpCardId ? ALL_CARDS.find((c) => c.id === Number(u.pfpCardId)) : null;
+
+        const roleBadge = u.role === 'sysadmin'
+          ? '<span class="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-400/20 text-amber-800 dark:text-amber-300 font-bold text-xs">SysAdmin</span>'
+          : u.role === 'admin'
+            ? '<span class="px-2 py-0.5 rounded bg-sky-100 dark:bg-sky-400/20 text-sky-800 dark:text-sky-300 font-bold text-xs">Admin</span>'
+            : u.isGuest
+              ? '<span class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-500 text-xs">Ospite</span>'
+              : '<span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-xs">Utente</span>';
+
+        let actionHtml = '<span class="text-xs text-slate-400">-</span>';
+        if (current && !isMe) {
+          actionHtml = isFriend
+            ? `<button type="button" onclick="selectChatFriend('${escapeJs(u.username)}'); navigateTo('social');" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold text-xs">Chat</button>`
+            : `<button type="button" onclick="sendFriendRequestTo('${escapeJs(u.username)}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-bold text-xs">+ Amico</button>`;
+        }
+
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+            <td class="py-3 px-4 font-bold text-slate-400">${idx + 1}</td>
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-amber-400/20 border border-amber-400/50 flex items-center justify-center text-[10px] font-black text-amber-700 dark:text-amber-300 shrink-0" title="${pfpCard ? pfpCard.name : 'Avatar default'}">
+                  ${pfpCard ? pfpCard.valueLabel : u.username.charAt(0).toUpperCase()}
+                </div>
+                <span class="font-extrabold">${u.username} ${isMe ? '<span class="text-xs text-amber-500">(Tu)</span>' : ''}</span>
+              </div>
+            </td>
+            <td class="py-3 px-4">${roleBadge}</td>
+            <td class="py-3 px-4 font-semibold">${unique}/200</td>
+            <td class="py-3 px-4 font-semibold text-emerald-600 dark:text-emerald-300">${u.wins || 0}</td>
+            <td class="py-3 px-4 font-black text-amber-600 dark:text-amber-300">${u.points || 0} pt</td>
+            <td class="py-3 px-4 text-right">${actionHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // AMICI, REGALO MONETE (24H), CHAT & SCAMBIO CARTE (10M)
+    // =========================================================================
+    function handleSendFriendRequest(e) {
+      e.preventDefault();
+      const input = document.getElementById('friend-request-name');
+      const name = input.value.trim();
+      input.value = '';
+      sendFriendRequestTo(name);
+    }
+
+    function sendFriendRequestTo(targetInput) {
+      const user = getCurrentUser();
+      if (!user) return openAuthModal('login');
+      const targetKey = findUserKeyCaseInsensitive(targetInput);
+      if (!targetKey) return showToast('Giocatore non trovato.', 'error');
+      if (targetKey === user.username) return showToast('Non puoi aggiungere te stesso.', 'warning');
+      if ((user.friends || []).includes(targetKey)) return showToast('Siete già amici!', 'info');
+
+      const target = db[targetKey];
+      target.incomingRequests = target.incomingRequests || [];
+      if (!target.incomingRequests.includes(user.username)) {
+        target.incomingRequests.push(user.username);
+        persistDb();
+      }
+      showToast(`Richiesta inviata a ${targetKey}!`, 'success');
+    }
+
+    function acceptFriendRequest(requester) {
+      const user = getCurrentUser();
+      if (!user || !db[requester]) return;
+      user.incomingRequests = (user.incomingRequests || []).filter((n) => n !== requester);
+      user.friends = user.friends || [];
+      if (!user.friends.includes(requester)) user.friends.push(requester);
+      db[requester].friends = db[requester].friends || [];
+      if (!db[requester].friends.includes(user.username)) db[requester].friends.push(user.username);
+      persistDb();
+      refreshAllUI();
+      renderSocialAndTrade();
+      showToast(`Ora sei amico di ${requester}!`, 'success');
+    }
+
+    function declineFriendRequest(requester) {
+      const user = getCurrentUser();
+      if (!user) return;
+      user.incomingRequests = (user.incomingRequests || []).filter((n) => n !== requester);
+      persistDb();
+      refreshAllUI();
+      renderSocialAndTrade();
+    }
+
+    function selectChatFriend(friendName) {
+      selectedChatFriend = friendName;
+      renderSocialAndTrade();
+    }
+
+    function handleSendChatMessage(e) {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (!user || !selectedChatFriend || !db[selectedChatFriend]) return showToast('Seleziona un amico.', 'warning');
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+
+      const msg = { sender: user.username, text, ts: Date.now() };
+      user.chats[selectedChatFriend] = user.chats[selectedChatFriend] || [];
+      user.chats[selectedChatFriend].push(msg);
+
+      db[selectedChatFriend].chats[user.username] = db[selectedChatFriend].chats[user.username] || [];
+      db[selectedChatFriend].chats[user.username].push(msg);
+
+      persistDb();
+      renderSocialAndTrade();
+    }
+
+    function sendCoinsGiftToFriend() {
+      const user = getCurrentUser();
+      if (!user) return openAuthModal('login');
+      const cd = 24 * 60 * 60 * 1000;
+      if (Date.now() - Number(user.lastGiftSentTs || 0) < cd) {
+        return showToast('Puoi regalare monete solo una volta ogni 24 ore!', 'warning');
+      }
+      const friendName = document.getElementById('gift-friend-select').value;
+      const amount = Math.max(1, parseInt(document.getElementById('gift-coins-amount').value, 10) || 0);
+      if (!friendName || !db[friendName]) return showToast('Seleziona un amico.', 'warning');
+      if ((user.coins || 0) < amount) return showToast('Non hai abbastanza monete.', 'error');
+
+      user.coins -= amount;
+      user.lastGiftSentTs = Date.now();
+      db[friendName].coins = (db[friendName].coins || 0) + amount;
+      persistDb();
+      refreshAllUI();
+      renderSocialAndTrade();
+      showToast(`Hai regalato ${amount} 🪙 a ${friendName}!`, 'success');
+    }
+
+    function proposeTrade() {
+      const user = getCurrentUser();
+      if (!user) return openAuthModal('login');
+      const cd = 10 * 60 * 1000;
+      if (Date.now() - Number(user.lastTradeTs || 0) < cd) {
+        return showToast('Puoi scambiare carte ogni 10 minuti!', 'warning');
+      }
+      const partnerName = document.getElementById('trade-friend-select').value;
+      const giveId = parseInt(document.getElementById('trade-give-select').value, 10);
+      const wantId = parseInt(document.getElementById('trade-want-select').value, 10);
+
+      if (!partnerName || !giveId || !wantId) return showToast('Compila tutti i campi dello scambio.', 'warning');
+      if ((user.cards[giveId] || 0) < 1) return showToast('Non possiedi la carta da offrire.', 'error');
+
+      user.lastTradeTs = Date.now();
+      const tr = { id: 'tr_' + Date.now(), from: user.username, to: partnerName, giveId, wantId };
+      user.tradesOutgoing.push(tr);
+      db[partnerName].tradesIncoming.push(tr);
+      persistDb();
+      renderSocialAndTrade();
+      showToast(`Proposta inviata a ${partnerName}!`, 'success');
+    }
+
+    function acceptTrade(tradeId) {
+      const user = getCurrentUser();
+      if (!user) return;
+      const cd = 10 * 60 * 1000;
+      if (Date.now() - Number(user.lastTradeTs || 0) < cd) {
+        return showToast('Devi attendere il cooldown di 10 minuti per scambiare.', 'warning');
+      }
+      const idx = (user.tradesIncoming || []).findIndex((t) => t.id === tradeId);
+      if (idx === -1) return;
+      const tr = user.tradesIncoming[idx];
+      const sender = db[tr.from];
+      if (!sender || (sender.cards[tr.giveId] || 0) < 1 || (user.cards[tr.wantId] || 0) < 1) {
+        return showToast('Carte non più disponibili per lo scambio.', 'error');
+      }
+
+      sender.cards[tr.giveId] -= 1;
+      sender.cards[tr.wantId] = (sender.cards[tr.wantId] || 0) + 1;
+      user.cards[tr.wantId] -= 1;
+      user.cards[tr.giveId] = (user.cards[tr.giveId] || 0) + 1;
+      user.lastTradeTs = Date.now();
+
+      user.tradesIncoming.splice(idx, 1);
+      sender.tradesOutgoing = (sender.tradesOutgoing || []).filter((t) => t.id !== tradeId);
+      persistDb();
+      refreshAllUI();
+      renderSocialAndTrade();
+      showToast('Scambio completato!', 'success');
+    }
+
+    function renderSocialAndTrade() {
+      const user = getCurrentUser();
+      if (!user) return;
+      const friends = user.friends || [];
+      const incoming = user.incomingRequests || [];
+
+      document.getElementById('friend-requests-list').innerHTML = incoming.length
+        ? incoming.map((n) => `
+            <div class="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <span class="font-bold">${n}</span>
+              <div class="flex gap-1">
+                <button type="button" onclick="acceptFriendRequest('${escapeJs(n)}')" class="px-2 py-1 rounded bg-emerald-500 text-slate-950 font-bold">✓</button>
+                <button type="button" onclick="declineFriendRequest('${escapeJs(n)}')" class="px-2 py-1 rounded bg-rose-600 text-white font-bold">✕</button>
+              </div>
+            </div>
+          `).join('')
+        : '<p class="text-slate-400">Nessuna richiesta.</p>';
+
+      document.getElementById('friends-list').innerHTML = friends.length
+        ? friends.map((n) => `
+            <button type="button" onclick="selectChatFriend('${escapeJs(n)}')" class="w-full p-2.5 rounded-xl border text-left flex justify-between ${selectedChatFriend === n ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-600/20' : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950'}">
+              <span class="font-bold">${n}</span>
+              <span class="text-emerald-600 dark:text-emerald-400">Chat</span>
+            </button>
+          `).join('')
+        : '<p class="text-slate-400">Nessun amico.</p>';
+
+      const chatBox = document.getElementById('chat-messages-box');
+      if (selectedChatFriend) {
+        document.getElementById('chat-active-title').textContent = `Chat con ${selectedChatFriend}`;
+        const msgs = (user.chats || {})[selectedChatFriend] || [];
+        chatBox.innerHTML = msgs.length
+          ? msgs.map((m) => `<div class="p-2 rounded-xl ${m.sender === user.username ? 'bg-indigo-100 dark:bg-indigo-600/30 ml-8 text-right' : 'bg-white dark:bg-slate-900 mr-8'}"><strong>${m.sender}:</strong> ${m.text}</div>`).join('')
+          : '<p class="text-slate-400 text-center py-6">Scrivi il primo messaggio!</p>';
+      }
+
+      document.getElementById('gift-friend-select').innerHTML =
+        '<option value="">Seleziona amico...</option>' + friends.map((f) => `<option value="${f}">${f}</option>`).join('');
+
+      const otherUsers = Object.keys(db).filter((u) => u !== user.username);
+      document.getElementById('trade-friend-select').innerHTML =
+        '<option value="">Seleziona giocatore...</option>' + otherUsers.map((u) => `<option value="${u}">${u}</option>`).join('');
+
+      const ownedCards = ALL_CARDS.filter((c) => (user.cards[c.id] || 0) > 0);
+      document.getElementById('trade-give-select').innerHTML =
+        '<option value="">Carta da offrire...</option>' + ownedCards.map((c) => `<option value="${c.id}">${c.name} (x${user.cards[c.id]})</option>`).join('');
+      document.getElementById('trade-want-select').innerHTML =
+        '<option value="">Carta richiesta...</option>' + ALL_CARDS.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
+
+      document.getElementById('trades-incoming-list').innerHTML = (user.tradesIncoming || []).map((t) => {
+        const g = ALL_CARDS.find((c) => c.id === t.giveId);
+        const w = ALL_CARDS.find((c) => c.id === t.wantId);
+        return `<div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex justify-between items-center">
+          <span><strong>${t.from}</strong> offre ${g?.name} per ${w?.name}</span>
+          <button type="button" onclick="acceptTrade('${t.id}')" class="px-2.5 py-1 rounded bg-emerald-500 text-slate-950 font-bold">Accetta</button>
+        </div>`;
+      }).join('') || '<p class="text-slate-400">Nessuno scambio ricevuto.</p>';
+
+      document.getElementById('trades-outgoing-list').innerHTML = (user.tradesOutgoing || []).map((t) => {
+        const g = ALL_CARDS.find((c) => c.id === t.giveId);
+        const w = ALL_CARDS.find((c) => c.id === t.wantId);
+        return `<div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">Verso <strong>${t.to}</strong>: ${g?.name} ↔ ${w?.name}</div>`;
+      }).join('') || '<p class="text-slate-400">Nessuno scambio inviato.</p>';
+    }
+
+    // =========================================================================
+    // BATTAGLIA CON ABILITÀ DIVINO SUPREMO
+    // =========================================================================
+    function startMatchmaking() {
+      const user = getCurrentUser();
+      if (!user) return openAuthModal('login');
+      const box = document.getElementById('matchmaking-box');
+      const area = document.getElementById('match-battle-area');
+      box.classList.remove('hidden');
+      area.classList.add('hidden');
+      document.getElementById('match-status-text').textContent = 'Ricerca avversario online...';
+
+      setTimeout(() => {
+        const rivals = Object.values(db).filter((u) => u.username !== user.username);
+        const opp = rivals[randInt(0, rivals.length - 1)] || { username: 'pewdiepie_real' };
+        const my = calcBattleHand(user);
+        const oppScore = randInt(120, 1250);
+        const won = my.score >= oppScore;
+
+        if (won) {
+          user.wins = (user.wins || 0) + 1;
+          user.points = (user.points || 0) + 50;
+          user.coins = (user.coins || 0) + 3;
+        } else {
+          user.losses = (user.losses || 0) + 1;
+          user.points = Math.max(0, (user.points || 0) - 15);
+        }
+        persistDb();
+        refreshAllUI();
+
+        document.getElementById('match-status-text').textContent = `Sfida contro ${opp.username}`;
+        document.getElementById('battle-my-name').textContent = user.username;
+        document.getElementById('battle-my-cards').textContent = my.summary;
+        document.getElementById('battle-my-ability').textContent = my.abilityText;
+        document.getElementById('battle-my-score').textContent = `${my.score} pt`;
+        document.getElementById('battle-opp-name').textContent = opp.username;
+        document.getElementById('battle-opp-cards').textContent = 'Mazzo Online';
+        document.getElementById('battle-opp-score').textContent = `${oppScore} pt`;
+
+        const out = document.getElementById('battle-outcome-label');
+        out.textContent = won ? '🏆 Vittoria! (+50 pt, +3 🪙)' : '💥 Sconfitta (-15 pt)';
+        out.className = `text-sm font-extrabold ${won ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`;
+        area.classList.remove('hidden');
+      }, 600);
+    }
+
+    function calcBattleHand(user) {
+      const owned = ALL_CARDS.filter((c) => (user.cards[c.id] || 0) > 0);
+      const normals = owned.filter((c) => !c.isComplex);
+      const complexes = owned.filter((c) => c.isComplex);
+      if (!normals.length) return { score: randInt(30, 95), summary: 'Carta Base (30-95 pt)', abilityText: '' };
+
+      const base = normals[randInt(0, normals.length - 1)];
+      let val = base.points;
+      let summary = `${base.name} (${base.valueLabel})`;
+      let abilityText = '';
+
+      if (base.rarity === 'Divino Supremo') {
+        val += 300;
+        abilityText = `✨ Abilità Attivata: ${base.ability}`;
+      }
+
+      if (complexes.length) {
+        const mod = complexes[randInt(0, complexes.length - 1)];
+        summary += ` + ${mod.valueLabel}`;
+        if (mod.op === '+') val += mod.modValue;
+        else if (mod.op === '-') val -= mod.modValue;
+        else if (mod.op === '×') val *= mod.modValue;
+        else if (mod.op === '÷') val = Math.round(val / mod.modValue);
+        else if (mod.op === '√') val = Math.round(val * Math.sqrt(mod.modValue));
+      }
+      return { score: Math.round(val), summary, abilityText };
+    }
+
+    // =========================================================================
+    // ACCOUNT, PFP, RESET CON PASSWORD & CONTROLLI SYSADMIN
+    // =========================================================================
+    function saveProfileCardPfp() {
+      const user = getCurrentUser();
+      if (!user) return;
+      const val = document.getElementById('acc-pfp-card-select').value;
+      user.pfpCardId = val ? Number(val) : null;
+      persistDb();
+      refreshAllUI();
+      showToast('Immagine Profilo (PFP) aggiornata!', 'success');
+    }
+
+    function openOwnResetModal() {
+      const user = getCurrentUser();
+      if (!user) return;
+      document.getElementById('own-reset-password-input').value = '';
+      const modal = document.getElementById('own-reset-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeOwnResetModal() {
+      const modal = document.getElementById('own-reset-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmOwnAccountReset(e) {
+      e.preventDefault();
+      const user = getCurrentUser();
+      if (!user) return;
+      const enteredPwd = document.getElementById('own-reset-password-input').value;
+
+      if (!user.isGuest && user.password && user.password !== 'google_oauth' && enteredPwd !== user.password) {
+        return showToast('Password errata! Reset annullato.', 'error');
+      }
+
+      const keepRole = user.role;
+      const keepEmail = user.email;
+      const keepPass = user.password;
+      db[user.username] = createDefaultUser(user.username, keepEmail, keepPass, user.isGuest);
+      db[user.username].role = keepRole;
+      persistDb();
+      closeOwnResetModal();
+      refreshAllUI();
+      renderAccount();
+      showToast('Account resettato con successo!', 'success');
+    }
+
+    function sysResetOtherUser(targetName) {
+      const actor = getCurrentUser();
+      if (!isSysAdminEffective(actor) || !db[targetName]) return;
+      const u = db[targetName];
+      db[targetName] = createDefaultUser(u.username, u.email, u.password, u.isGuest);
+      db[targetName].role = u.role;
+      persistDb();
+      renderAccount();
+      renderLeaderboard();
+      showToast(`Account di ${targetName} resettato!`, 'success');
+    }
+
+    function toggleSysAdminMode() {
+      const user = getCurrentUser();
+      if (!user || user.role !== 'sysadmin') return;
+      user.sysadminActive = user.sysadminActive === false ? true : false;
+      persistDb();
+      refreshAllUI();
+      renderAccount();
+    }
+
+    function sysGrantCoins() {
+      const user = getCurrentUser();
+      if (!isSysAdminEffective(user)) return;
+      const c = parseInt(document.getElementById('sys-add-coins').value, 10) || 0;
+      const r = parseInt(document.getElementById('sys-add-rainbow').value, 10) || 0;
+      user.coins = Math.max(0, (user.coins || 0) + c);
+      user.rainbowCoins = Math.max(0, (user.rainbowCoins || 0) + r);
+      persistDb();
+      refreshAllUI();
+      showToast(`Saldo aggiornato (${c >= 0 ? '+' : ''}${c} 🪙, ${r >= 0 ? '+' : ''}${r} 🌈).`, 'success');
+    }
+
+    function toggleForceVipNextPack() {
+      serverState.forceVipNextPack = !serverState.forceVipNextPack;
+      saveServerState();
+      renderAccount();
+      showToast(`Spawn Gettone VIP al prossimo pacchetto: ${serverState.forceVipNextPack ? 'ATTIVO' : 'DISATTIVO'}`, 'info');
+    }
+
+    function toggleGlobalAdminCodeAllowance() {
+      serverState.allowAdminCodeGlobally = !serverState.allowAdminCodeGlobally;
+      saveServerState();
+      renderAccount();
+      showToast(`Permesso codice Admin ai giocatori: ${serverState.allowAdminCodeGlobally ? 'ATTIVO' : 'BLOCCATO'}`, 'info');
+    }
+
+    function resolveRoleRequest(reqId, approve) {
+      const actor = getCurrentUser();
+      if (!isSysAdminEffective(actor)) return;
+      const idx = (serverState.roleRequests || []).findIndex((r) => r.id === reqId);
+      if (idx === -1) return;
+      const req = serverState.roleRequests[idx];
+      serverState.roleRequests.splice(idx, 1);
+      saveServerState();
+
+      if (approve && db[req.username]) {
+        db[req.username].role = req.requestedRole;
+        if (req.requestedRole === 'sysadmin') db[req.username].sysadminActive = true;
+        persistDb();
+        showToast(`Richiesta di ${req.username} (${req.requestedRole}) APPROVATA!`, 'success');
+      } else {
+        showToast(`Richiesta di ${req.username} rifiutata.`, 'info');
+      }
+      renderAccount();
+      renderLeaderboard();
+    }
+
+    function handleCreateCustomCode(e) {
+      e.preventDefault();
+      if (!isSysAdminEffective()) return;
+      const code = document.getElementById('custom-code-name').value.trim();
+      const type = document.getElementById('custom-code-type').value;
+      const value = parseInt(document.getElementById('custom-code-value').value, 10) || 1;
+      if (!code) return;
+      serverState.customCodes = (serverState.customCodes || []).filter((c) => c.code.toLowerCase() !== code.toLowerCase());
+      serverState.customCodes.push({ code, type, value });
+      saveServerState();
+      document.getElementById('custom-code-name').value = '';
+      renderAccount();
+      showToast(`Codice "${code}" creato localmente!`, 'success');
+    }
+
+    function toggleMaintenanceMode() {
+      if (!isSysAdminEffective()) return;
+      const mins = Math.max(1, parseInt(document.getElementById('maint-minutes-input').value, 10) || 15);
+      serverState.maintenance.active = !serverState.maintenance.active;
+      serverState.maintenance.endsAt = serverState.maintenance.active ? Date.now() + mins * 60 * 1000 : 0;
+      saveServerState();
+      renderAccount();
+      checkMaintenanceOverlay();
+      showToast(serverState.maintenance.active ? 'Modalità Manutenzione ATTIVATA.' : 'Manutenzione terminata.', 'warning');
+    }
+
+    function saveIntegrationsConfig() {
+      serverState.emailjs.serviceId = document.getElementById('ejs-service-id').value.trim();
+      serverState.emailjs.templateId = document.getElementById('ejs-template-id').value.trim();
+      serverState.emailjs.publicKey = document.getElementById('ejs-public-key').value.trim();
+      saveServerState();
+      showToast('Configurazione EmailJS salvata!', 'success');
+    }
+
+    function setUserRoleBySysAdmin(targetName, newRole) {
+      if (!isSysAdminEffective() || !db[targetName]) return;
+      db[targetName].role = newRole;
+      if (newRole === 'sysadmin') db[targetName].sysadminActive = true;
+      persistDb();
+      renderAccount();
+      renderLeaderboard();
+      showToast(`Ruolo di ${targetName} aggiornato a ${newRole}.`, 'success');
+    }
+
+    function handleApplyBan(e) {
+      e.preventDefault();
+      if (!isAdminEffective()) return;
+      const target = document.getElementById('ban-target-select').value;
+      const perm = document.getElementById('ban-permanent-chk').checked;
+      const days = Math.max(1, parseInt(document.getElementById('ban-days-input').value, 10) || 1);
+      const reason = document.getElementById('ban-reason-input').value.trim();
+      if (!target || !db[target]) return;
+
+      db[target].ban = {
+        permanent: perm,
+        until: perm ? null : Date.now() + days * 24 * 60 * 60 * 1000,
+        reason
+      };
+      persistDb();
+      renderAccount();
+      showToast(`Utente ${target} bannato.`, 'success');
+    }
+
+    function unbanUser(target) {
+      if (!isAdminEffective() || !db[target]) return;
+      db[target].ban = null;
+      persistDb();
+      renderAccount();
+      showToast(`Ban rimosso per ${target}.`, 'success');
+    }
+
+    function renderAccount() {
+      const user = getCurrentUser();
+      if (!user) return;
+
+      document.getElementById('acc-username').textContent = user.username;
+      document.getElementById('acc-email').textContent = user.email || (user.isGuest ? 'Account Ospite' : '-');
+      document.getElementById('acc-role').textContent = user.role === 'sysadmin'
+        ? (isSysAdminEffective(user) ? 'SysAdmin (Attivo)' : 'SysAdmin (Disattivato)')
+        : user.role === 'admin' ? 'Admin' : 'Utente';
+      document.getElementById('acc-stats').textContent = `${user.wins || 0}V / ${user.losses || 0}P • ${user.points || 0} pt`;
+
+      const owned = ALL_CARDS.filter((c) => (user.cards[c.id] || 0) > 0);
+      const pfpSel = document.getElementById('acc-pfp-card-select');
+      pfpSel.innerHTML = '<option value="">Nessuna PFP</option>' +
+        owned.map((c) => `<option value="${c.id}" ${Number(user.pfpCardId) === c.id ? 'selected' : ''}>${c.name} (${c.valueLabel})</option>`).join('');
+
+      const sysPanel = document.getElementById('sysadmin-panel');
+      if (user.role === 'sysadmin') {
+        sysPanel.classList.remove('hidden');
+        const active = isSysAdminEffective(user);
+        document.getElementById('sysadmin-active-tools').classList.toggle('hidden', !active);
+        document.getElementById('toggle-sysadmin-mode-btn').textContent = active ? 'Disattiva Modalità SysAdmin' : 'Riattiva Modalità SysAdmin';
+        document.getElementById('sys-force-vip-btn').textContent = `Forza Spawn Gettone VIP al prossimo pacchetto: ${serverState.forceVipNextPack ? 'ON' : 'OFF'}`;
+        document.getElementById('toggle-global-admin-code-btn').textContent = `Permesso Codice Admin Giocatori: ${serverState.allowAdminCodeGlobally ? 'ON' : 'OFF'}`;
+        document.getElementById('maint-toggle-btn').textContent = serverState.maintenance.active ? 'Disattiva Manutenzione' : 'Attiva Manutenzione';
+
+        document.getElementById('ejs-service-id').value = serverState.emailjs.serviceId || '';
+        document.getElementById('ejs-template-id').value = serverState.emailjs.templateId || '';
+        document.getElementById('ejs-public-key').value = serverState.emailjs.publicKey || '';
+
+        const reqs = serverState.roleRequests || [];
+        document.getElementById('sysadmin-role-requests-list').innerHTML = reqs.length
+          ? reqs.map((r) => `
+              <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-400/50 flex items-center justify-between gap-2">
+                <span><strong>${r.username}</strong> ha richiesto il ruolo <strong class="uppercase text-amber-500">${r.requestedRole}</strong></span>
+                <div class="flex gap-1.5">
+                  <button type="button" onclick="resolveRoleRequest('${r.id}', true)" class="px-2.5 py-1 rounded bg-emerald-500 text-slate-950 font-bold">Accetta</button>
+                  <button type="button" onclick="resolveRoleRequest('${r.id}', false)" class="px-2.5 py-1 rounded bg-rose-600 text-white font-bold">Rifiuta</button>
+                </div>
+              </div>
+            `).join('')
+          : '<p class="text-slate-400">Nessuna richiesta ruolo in attesa.</p>';
+
+        document.getElementById('custom-codes-list').innerHTML = (serverState.customCodes || []).map((c) => `
+          <span class="px-2.5 py-1 rounded-lg bg-amber-400/20 border border-amber-400/40 text-amber-700 dark:text-amber-300 font-mono font-bold">
+            ${c.code} (${c.type}: ${c.value})
+          </span>
+        `).join('');
+
+        const resetSearch = (document.getElementById('sys-reset-search')?.value || '').trim().toLowerCase();
+        document.getElementById('sysadmin-reset-users-list').innerHTML = Object.values(db)
+          .filter((u) => u.username !== user.username && (!resetSearch || u.username.toLowerCase().includes(resetSearch)))
+          .map((u) => `
+            <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <span class="font-bold">${u.username} <span class="text-slate-400 font-normal">(${u.points || 0} pt)</span></span>
+              <button type="button" onclick="sysResetOtherUser('${escapeJs(u.username)}')" class="px-2.5 py-1 rounded bg-amber-500 text-slate-950 font-bold">Resetta Account</button>
+            </div>
+          `).join('');
+
+        document.getElementById('sysadmin-users-list').innerHTML = Object.values(db)
+          .filter((u) => u.username !== user.username)
+          .map((u) => `
+            <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <span><strong>${u.username}</strong> [${u.role}]</span>
+              <div class="flex gap-1.5">
+                <button type="button" onclick="setUserRoleBySysAdmin('${escapeJs(u.username)}', 'user')" class="px-2 py-1 rounded bg-slate-200 dark:bg-slate-800">Utente</button>
+                <button type="button" onclick="setUserRoleBySysAdmin('${escapeJs(u.username)}', 'admin')" class="px-2 py-1 rounded bg-sky-600 text-white">Admin</button>
+                <button type="button" onclick="setUserRoleBySysAdmin('${escapeJs(u.username)}', 'sysadmin')" class="px-2 py-1 rounded bg-amber-400 text-slate-950 font-bold">SysAdmin</button>
+              </div>
+            </div>
+          `).join('');
+      } else {
+        sysPanel.classList.add('hidden');
+      }
+
+      const banPanel = document.getElementById('staff-ban-panel');
+      if (isAdminEffective(user)) {
+        banPanel.classList.remove('hidden');
+        const banSearch = (document.getElementById('ban-user-search')?.value || '').trim().toLowerCase();
+        const candidates = Object.values(db).filter((u) => u.username !== user.username && (!banSearch || u.username.toLowerCase().includes(banSearch)));
+        document.getElementById('ban-target-select').innerHTML = '<option value="">Seleziona utente...</option>' +
+          candidates.map((u) => `<option value="${u.username}">${u.username} (${u.role})</option>`).join('');
+
+        const banned = Object.values(db).filter((u) => u.ban);
+        document.getElementById('banned-users-list').innerHTML = banned.length
+          ? banned.map((u) => `
+              <div class="p-2.5 rounded-xl bg-rose-50 dark:bg-slate-950 border border-rose-500/30 flex items-center justify-between">
+                <span><strong class="text-rose-600 dark:text-rose-300">${u.username}</strong> • ${u.ban.permanent ? 'Permanente' : 'Temporaneo'}</span>
+                <button type="button" onclick="unbanUser('${escapeJs(u.username)}')" class="px-2.5 py-1 rounded bg-emerald-500 text-slate-950 font-bold">Sbanna</button>
+              </div>
+            `).join('')
+          : '<p class="text-slate-400">Nessun utente bannato.</p>';
+      } else {
+        banPanel.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // CONTROLLO MANUTENZIONE, BAN & UI GLOBALE
+    // =========================================================================
+    function checkMaintenanceOverlay() {
+      const screen = document.getElementById('maintenance-screen');
+      const user = getCurrentUser();
+      const staffBypass = isAdminEffective(user);
+
+      if (!serverState.maintenance?.active || staffBypass) {
+        screen.classList.add('hidden');
+        screen.classList.remove('flex');
+        return;
+      }
+
+      screen.classList.remove('hidden');
+      screen.classList.add('flex');
+      const rem = (serverState.maintenance.endsAt || 0) - Date.now();
+      const timerEl = document.getElementById('maintenance-timer-display');
+      if (rem <= 0) {
+        timerEl.textContent = 'Manuntenzione in corso...';
+      } else {
+        timerEl.textContent = `Tempo estimato: ${formatDuration(rem)}`;
+      }
+    }
+
+    function checkBanStatus() {
+      const user = getCurrentUser();
+      const banScreen = document.getElementById('ban-screen');
+      if (!user || !user.ban) {
+        banScreen.classList.add('hidden');
+        banScreen.classList.remove('flex');
+        return false;
+      }
+      if (!user.ban.permanent && user.ban.until && Date.now() >= user.ban.until) {
+        user.ban = null;
+        persistDb();
+        banScreen.classList.add('hidden');
+        banScreen.classList.remove('flex');
+        return false;
+      }
+      document.getElementById('ban-screen-duration').textContent = user.ban.permanent
+        ? 'Durata: PERMANENTE'
+        : `Durata: TEMPORANEO (scade il ${new Date(user.ban.until).toLocaleDateString('it-IT')})`;
+      document.getElementById('ban-screen-reason').textContent = `Motivo: ${user.ban.reason || 'Violazione regole'}`;
+      banScreen.classList.remove('hidden');
+      banScreen.classList.add('flex');
+      return true;
+    }
+
+    function applyThemeMode() {
+      document.documentElement.classList.toggle('dark', Boolean(prefs.dark));
+      document.getElementById('theme-mode-label').textContent = prefs.dark ? 'Modalità Nera' : 'Modalità Bianca';
+    }
+
+    function toggleThemeMode() {
+      prefs.dark = !prefs.dark;
+      savePrefs();
+      applyThemeMode();
+    }
+
+    function setLanguage(lang) {
+      prefs.lang = lang;
+      savePrefs();
+      const dict = I18N[lang] || I18N.it;
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.dataset.i18n;
+        if (dict[key]) el.textContent = dict[key];
+      });
+    }
+
+    function applyCustomLogoUrl() {
+      const url = document.getElementById('custom-logo-url-input').value.trim();
+      prefs.customLogoUrl = url;
+      savePrefs();
+      renderCustomLogo();
+      showToast('Logo aggiornato!', 'success');
+    }
+
+    function renderCustomLogo() {
+      const img = document.getElementById('custom-logo-img');
+      const dot = document.getElementById('custom-logo-dot');
+      if (prefs.customLogoUrl) {
+        img.src = prefs.customLogoUrl;
+        img.classList.remove('hidden');
+        dot.classList.add('hidden');
+      } else {
+        img.classList.add('hidden');
+        dot.classList.remove('hidden');
+      }
+    }
+
+    function escapeJs(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    function refreshAllUI() {
+      const user = getCurrentUser();
+      const guestBanner = document.getElementById('guest-banner');
+      const wallet = document.getElementById('wallet-summary');
+      const authLabel = document.getElementById('header-auth-label');
+      const pfpBadge = document.getElementById('header-pfp-badge');
+      const rolePill = document.getElementById('header-role-pill');
+      const drawerAcc = document.getElementById('drawer-account-btn');
+      const drawerUserBox = document.getElementById('drawer-user-box');
+      const drawerAuthBtn = document.getElementById('drawer-login-logout-btn');
+      const vipBanner = document.getElementById('vip-free-banner');
+
+      if (user) {
+        guestBanner.classList.add('hidden');
+        wallet.classList.remove('hidden');
+        wallet.classList.add('flex');
+        document.getElementById('header-coins').textContent = user.coins || 0;
+        document.getElementById('header-rainbow').textContent = user.rainbowCoins || 0;
+        document.getElementById('mobile-coins').textContent = user.coins || 0;
+        document.getElementById('mobile-rainbow').textContent = user.rainbowCoins || 0;
+        document.getElementById('mobile-user-label').textContent = user.username;
+
+        authLabel.textContent = user.username;
+        const pfpCard = user.pfpCardId ? ALL_CARDS.find((c) => c.id === Number(user.pfpCardId)) : null;
+        pfpBadge.classList.remove('hidden');
+        pfpBadge.classList.add('flex');
+        pfpBadge.textContent = pfpCard ? pfpCard.valueLabel : user.username.charAt(0).toUpperCase();
+
+        rolePill.textContent = user.role === 'sysadmin'
+          ? (isSysAdminEffective(user) ? '👑 SysAdmin' : '👑 SysAdmin (Off)')
+          : user.role === 'admin' ? '🛡️ Admin' : user.isGuest ? '👻 Ospite' : '👤 Utente';
+
+        drawerAcc.classList.remove('hidden');
+        drawerUserBox.textContent = `Connesso come ${user.username}`;
+        drawerAuthBtn.textContent = 'Logout';
+        drawerAuthBtn.className = 'w-full py-2.5 px-4 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white transition';
+
+        const unique = Object.values(user.cards || {}).filter((n) => n > 0).length;
+        document.getElementById('drawer-col-count').textContent = `${unique}/200`;
+
+        const reqs = (user.incomingRequests || []).length;
+        const reqBadge = document.getElementById('drawer-req-badge');
+        reqBadge.textContent = reqs;
+        reqBadge.classList.toggle('hidden', reqs === 0);
+
+        vipBanner.classList.toggle('hidden', !hasVipFreeShop(user));
+      } else {
+        guestBanner.classList.remove('hidden');
+        wallet.classList.add('hidden');
+        authLabel.textContent = 'Login';
+        pfpBadge.classList.add('hidden');
+        rolePill.textContent = 'Ospite';
+        drawerAcc.classList.add('hidden');
+        drawerUserBox.textContent = 'Non hai effettuato il Login.';
+        drawerAuthBtn.textContent = 'Login';
+        drawerAuthBtn.className = 'w-full py-2.5 px-4 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition';
+        document.getElementById('drawer-col-count').textContent = '0/200';
+        vipBanner.classList.add('hidden');
+      }
+
+      checkBanStatus();
+      checkMaintenanceOverlay();
+    }
+
+    // =========================================================================
+    // BOOTSTRAP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      applyThemeMode();
+      document.getElementById('settings-lang-select').value = prefs.lang || 'it';
+      setLanguage(prefs.lang || 'it');
+      document.getElementById('custom-logo-url-input').value = prefs.customLogoUrl || '';
+      renderCustomLogo();
+      renderHolidayBanner();
+      refreshAllUI();
+      renderShop();
+      renderCollection();
+      renderLeaderboard();
+      navigateTo('home');
+
+      setInterval(() => {
+        updateShopTimers();
+        checkBanStatus();
+        checkMaintenanceOverlay();
+      }, 1000);
+
+      // Rotazione Tip & Tricks ogni 7 secondi in modalità manutenzione
+      setInterval(() => {
+        maintTipIndex = (maintTipIndex + 1) % TIPS_AND_TRICKS.length;
+        const tipEl = document.getElementById('maintenance-tip-text');
+        if (tipEl) tipEl.textContent = TIPS_AND_TRICKS[maintTipIndex];
+      }, 7000);
+    });
+  </script>
+</body>
+</html>
